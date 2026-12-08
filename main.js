@@ -1,74 +1,78 @@
-import { buildMap, Trains, COLORS, W, H } from './map.js';
+import { buildMap, Trains, OSM_TIME } from './map.js';
 
-const svg = document.getElementById('map');
-const { items, trainLayer, routePaths } = buildMap(svg);
-const trains = new Trains(trainLayer, routePaths);
+const { map, items, trainLayer } = buildMap(document.getElementById('map'));
+const trains = new Trains(trainLayer);
+for (const it of Object.values(items)) it.addTo(map);
+
+// ---------- 视野（真实经纬度） ----------
+const B = {
+  ov:    [[32.128, 118.572], [32.215, 118.735]],
+  core:  [[32.140, 118.600], [32.200, 118.705]],
+  huaqi: [[32.150, 118.622], [32.174, 118.682]],
+  conf:  [[32.155, 118.628], [32.177, 118.676]],
+  linpu: [[32.118, 118.618], [32.175, 118.712]],
+  yixi:  [[32.140, 118.640], [32.220, 118.735]],
+  s1:    [[32.146, 118.598], [32.194, 118.682]],
+  s2:    [[32.140, 118.650], [32.185, 118.708]],
+  s3:    [[32.163, 118.640], [32.212, 118.712]],
+  yards: [[32.160, 118.638], [32.176, 118.684]],
+};
 
 // ---------- 场景定义 ----------
-const GEO = ['l_w', 'l_s', 'l_ne', 'l_river', 'p_gaoli'];
-const OLD = [...GEO, 'jh_w', 'jh_old_mid', 'jh_s', 'nq_ne', 'corr', 'nq_old_s', 'loop_e', 'loop_w', 'yixi', 'linpu',
-  'p_pkb', 'p_lc_old', 'huaqi', 't_jh', 't_nq', 't_yixi', 't_linpu', 't_huaqi'];
+const GEO = ['l_w', 'l_s', 'l_ne', 'p_gaoli', 'p_yongning'];
+const OLD = [...GEO, 'jh_w', 'jh_mid', 'jh_lc', 'jh_s', 'nq_ne', 'nq_mid', 'nq_old_s', 'yixi', 'linpu', 'linpu3', 'lingao',
+  'p_pkb', 'p_lc_old', 'huaqi', 'p_huaqi_st', 't_jh', 't_nq', 't_yixi', 't_linpu', 't_huaqi'];
 const NOYIXI = OLD.filter(i => i !== 'yixi' && i !== 't_yixi');
-const NEW_DET = ['det_w', 'det_tri', 'tri_by', 'det_s', 'jh_s_new', 'p_bz', 'p_yjl', 'p_pkb_s', 'p_lc_new'];
-const FINAL = [...GEO, 'jh_w', 'nq_ne', 'corr', ...NEW_DET, 'stn', 'psc', 'nq_new', 'hsr', 'ic', 'p_gld',
-  't_det', 't_psc', 't_hsr', 't_ic', 't_tri'];
-const VB = [0, 0, W, H];
+const NOPKB = NOYIXI.filter(i => i !== 'p_pkb');
+const YL = ['yl_w', 'yl_ne', 'yl_se'];
+const NEW_DET = [...YL, 'bz', 'nq_new_n', 'p_bz', 'p_yjl', 'p_pkb_s', 'p_lc_new'];
+const STN = ['stn', 'p_njb'];
+const FINAL = [...GEO, 'jh_w', 'jh_lc', 'jh_s', 'nq_ne', 'nq_mid', 'linpu', ...NEW_DET, ...STN, 'nq_new_stn', 'jh_new', 'jh_new_w',
+  'hsr', 'ic', 'p_gld', 't_yl', 't_psc', 't_hsr', 't_ic', 't_tri', 't_nq', 't_jh'];
 
 const T = {
-  jhP: (n = 2, route = 'jh_old') => ({ route, color: '#fecaca', label: '京沪普客', n, speed: 150 }),
-  jhF: (n = 1, route = 'jh_old') => ({ route, color: '#fb923c', label: '货车', n, speed: 110, phase: 0.37 }),
-  nqP: (n = 1, route = 'nq_old') => ({ route, color: '#ddd6fe', label: '宁启客车', n, speed: 140, phase: 0.6 }),
+  jhP: (n = 2, route = 'jh_old') => ({ route, color: '#fecaca', label: '京沪普客', n, speed: 1.8 }),
+  jhF: (n = 1, route = 'jh_old') => ({ route, color: '#fb923c', label: '货车', n, speed: 1.2, phase: 0.37 }),
+  nqP: (n = 1, route = 'nq_old') => ({ route, color: '#ddd6fe', label: '宁启客车', n, speed: 1.6, phase: 0.6 }),
+  hsr: () => ({ route: 'hsr', color: '#fbcfe8', label: '高铁', speed: 3 }),
+  ic: () => ({ route: 'ic', color: '#bae6fd', label: '城际', speed: 2.6, phase: .5 }),
 };
 
 const STEPS = {
-  intro:    { show: OLD, trains: [T.jhP(), T.nqP()] },
-  place:    { show: OLD, hl: [...GEO, 'p_pkb', 'p_lc_old'] },
-  jinghu:   { show: OLD, hl: ['jh_w', 'jh_old_mid', 'jh_s', 't_jh', 'l_w', 'l_s', 'p_gaoli', 'p_lc_old'], trains: [T.jhP(2)] },
-  ningqi:   { show: OLD, hl: ['nq_ne', 'corr', 'nq_old_s', 'loop_e', 'loop_w', 't_nq', 'l_ne', 'p_pkb', 'p_lc_old'], trains: [T.nqP(1), T.nqP(1, 'nq_old_w')] },
-  linpu:    { show: OLD, hl: ['linpu', 't_linpu', 'p_lc_old'] },
-  yixi:     { show: OLD, hl: ['yixi', 't_yixi'], trains: [{ route: 'jh_old', color: '#fb923c', label: '货车', speed: 100 }] },
-  posts:    { show: [...OLD, 'p_bz', 'p_yjl', 'p_gld', 'p_lc_new'], hl: ['p_bz', 'p_yjl', 'p_gld', 'p_pkb', 'p_gaoli', 'p_lc_old', 'p_lc_new'] },
-  huaqi:    { show: OLD, hl: ['huaqi', 't_huaqi', 'loop_e', 'loop_w', 'nq_old_s', 'jh_old_mid', 'jh_w'], vb: [420, 300, 520, 292], trains: [T.nqP(1), T.nqP(1, 'nq_old_w'), T.jhP(1)] },
-  mixed:    { show: OLD, hl: ['jh_old_mid', 'jh_w', 'jh_s', 'p_lc_old', 'loop_e', 'loop_w', 'nq_old_s'], trains: [T.jhP(3), T.jhF(2), T.nqP(1)] },
-  north:    { show: [...OLD, 'stn', 'det_w', 'det_tri', 'det_s', 'hsr', 'ic', 't_hsr', 't_ic'], plan: ['stn', 'det_w', 'det_tri', 'det_s', 'hsr', 'ic'], hl: ['stn', 'det_w', 'det_tri', 'det_s', 'hsr', 'ic', 't_hsr', 't_ic'] },
-  conflict: { show: [...OLD, 'stn', 'conf', 't_conf', 'psc'], plan: ['stn', 'psc'], hl: ['stn', 'conf', 't_conf', 'huaqi', 't_huaqi', 'psc', 'nq_old_s', 'loop_e', 'loop_w'], vb: [440, 280, 500, 281] },
-  window:   { show: [...OLD, 'stn'], plan: ['stn'], hl: ['jh_w', 'jh_old_mid', 'jh_s'], trains: [T.jhP(4), T.jhF(3)] },
-  yixi_rm:  { show: [...OLD, 'stn', 'x7'], plan: ['stn'], removed: ['yixi'], hl: ['yixi', 't_yixi', 'x7'] },
-  step1:    { show: [...NOYIXI, 'stn', 'det_w', 'p_lk_w', 't_det'], plan: ['stn'], draw: ['det_w'], hl: ['det_w', 'p_lk_w', 't_det', 'jh_w'], vb: [300, 230, 640, 360], trains: [T.jhP(2)] },
-  step2:    { show: [...NOYIXI, 'stn', 'det_w', 'det_s', 'jh_s_new', 'p_lk_w', 'p_lk_e', 'p_lc_new', 'p_yjl'], plan: ['stn'], draw: ['det_s'], hl: ['det_s', 'jh_s_new', 'p_lk_e', 'p_lc_new', 'p_yjl'], vb: [660, 280, 680, 382] },
-  step3:    { show: [...NOYIXI.filter(i => i !== 'p_pkb'), 'stn', 'det_w', 'det_s', 'jh_s_new', 'det_tri', 'tri_by', 'p_bz', 'p_yjl', 'p_pkb_s', 'p_lc_new', 't_tri'], plan: ['stn'], draw: ['det_tri', 'tri_by'], hl: ['det_tri', 'tri_by', 'corr', 'p_bz', 'p_yjl', 'p_pkb_s', 't_tri'], vb: [680, 50, 560, 315] },
-  run:      { show: [...NOYIXI.filter(i => i !== 'p_pkb'), 'stn', ...NEW_DET, 't_bend', 't_det'], plan: ['stn'], disused: ['jh_old_mid', 'loop_e', 'loop_w', 'nq_old_s', 'p_lc_old', 'linpu'], hl: ['det_w', 'det_tri', 'tri_by', 'det_s', 'jh_s_new', 't_bend', 't_det', 'jh_w', 'nq_ne'], trains: [T.jhP(2, 'detour'), T.jhF(1, 'detour'), T.nqP(1, 'nq_tmp')] },
-  demolish: { show: [...NOYIXI.filter(i => i !== 'p_pkb'), 'stn', ...NEW_DET, 'x1', 'x2', 'x3', 'x4', 'x5', 'x6'], plan: ['stn'], removed: ['jh_old_mid', 'loop_e', 'loop_w', 'nq_old_s', 'p_lc_old', 'linpu', 'huaqi'], hl: ['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 't_huaqi', 'huaqi', 'p_lc_old', 'jh_old_mid', 'linpu', 't_linpu'] },
-  direct:   { show: FINAL, draw: ['psc', 'nq_new'], hl: ['psc', 'nq_new', 'stn', 't_psc', 'p_gld', 'hsr', 'ic', 't_hsr', 't_ic'], trains: [T.jhP(2, 'jh_final'), T.nqP(1, 'nq_final'), { route: 'hsr', color: '#fbcfe8', label: '高铁', speed: 260 }, { route: 'ic', color: '#bae6fd', label: '城际', speed: 220, phase: .5 }] },
-  split:    { show: [...FINAL, 't_bend'], hl: ['psc', 'nq_new', 'stn', 'det_w', 'det_tri', 'det_s', 'jh_s_new', 't_bend', 'jh_w'], counter: true, trains: [T.jhP(2, 'jh_final'), T.nqP(1, 'nq_final'), { route: 'detour', color: '#fb923c', label: '货车 北绕', n: 3, speed: 120 }] },
-  yards:    { show: [...FINAL, 't_hsy', 't_icy', 't_pcy'], hl: ['stn', 'hsr', 'ic', 'psc', 'nq_new', 't_hsy', 't_icy', 't_pcy'], vb: [520, 310, 460, 259], trains: [{ route: 'hsr', color: '#fbcfe8', label: '高铁', speed: 200 }, { route: 'ic', color: '#bae6fd', label: '城际', speed: 180, phase: .4 }, T.jhP(1, 'jh_final')] },
-  end:      { show: [...FINAL, 't_bend'], trains: [T.jhP(2, 'jh_final'), T.nqP(1, 'nq_final'), { route: 'detour', color: '#fb923c', label: '货车', n: 2, speed: 120 }, { route: 'hsr', color: '#fbcfe8', speed: 260 }, { route: 'ic', color: '#bae6fd', speed: 220, phase: .5 }] },
+  intro:    { show: OLD, b: 'ov', trains: [T.jhP(), T.nqP()] },
+  names:    { show: OLD, b: 'ov', hl: ['t_jh', 't_nq', 't_yixi', 't_linpu', 'l_w', 'l_s', 'l_ne', 'jh_w', 'jh_mid', 'jh_lc', 'jh_s', 'nq_ne', 'nq_mid', 'nq_old_s'] },
+  kinds:    { show: OLD, b: 'ov', trains: [T.jhP(2), T.jhF(2), T.nqP()] },
+  place:    { show: OLD, b: 'ov', hl: [...GEO, 'p_pkb', 'p_lc_old'] },
+  jinghu:   { show: OLD, b: 'ov', hl: ['jh_w', 'jh_mid', 'jh_lc', 'jh_s', 't_jh', 'l_w', 'l_s', 'p_gaoli', 'p_yongning', 'p_lc_old'], trains: [T.jhP(2)] },
+  ningqi:   { show: OLD, b: 'ov', hl: ['nq_ne', 'nq_mid', 'nq_old_s', 't_nq', 'l_ne', 'p_pkb', 'p_lc_old'], trains: [T.nqP(1), T.nqP(1, 'nq_old_w')] },
+  linpu:    { show: [...OLD, 't_lingao'], b: 'linpu', hl: ['linpu', 'linpu3', 't_linpu', 'lingao', 't_lingao', 'p_lc_old'] },
+  yixi:     { show: OLD, b: 'yixi', hl: ['yixi', 't_yixi'], trains: [{ route: 'jh_old', color: '#fb923c', label: '货车', speed: 1.1 }] },
+  posts:    { show: [...OLD, 'p_bz', 'p_yjl', 'p_gld', 'p_lc_new'], b: 'core', hl: ['p_bz', 'p_yjl', 'p_gld', 'p_pkb', 'p_gaoli', 'p_lc_old', 'p_lc_new'] },
+  huaqi:    { show: OLD, b: 'huaqi', hl: ['huaqi', 't_huaqi', 'nq_old_s', 'jh_mid', 'lingao', 'p_huaqi_st'], trains: [T.nqP(1), T.nqP(1, 'nq_old_w'), T.jhP(1)] },
+  mixed:    { show: OLD, b: 'core', hl: ['jh_mid', 'jh_w', 'jh_lc', 'jh_s', 'p_lc_old', 'nq_old_s'], trains: [T.jhP(3), T.jhF(2), T.nqP(1)] },
+  north:    { show: [...OLD, ...STN, ...YL, 'hsr', 'ic', 't_hsr', 't_ic'], b: 'core', plan: ['stn', ...YL, 'hsr', 'ic'], hl: [...STN, ...YL, 'hsr', 'ic', 't_hsr', 't_ic'] },
+  conflict: { show: [...OLD, ...STN, 'p_conf', 'jh_new'], b: 'conf', plan: ['stn', 'jh_new'], hl: [...STN, 'p_conf', 'huaqi', 't_huaqi', 'jh_new', 'nq_old_s', 'lingao'] },
+  window:   { show: [...OLD, ...STN], b: 'core', plan: ['stn'], hl: ['jh_w', 'jh_mid', 'jh_lc', 'jh_s'], trains: [T.jhP(4), T.jhF(3)] },
+  yixi_rm:  { show: [...OLD, ...STN, 'x_yixi'], b: 'yixi', plan: ['stn'], removed: ['yixi'], hl: ['yixi', 't_yixi', 'x_yixi'] },
+  step1:    { show: [...NOYIXI, ...STN, 'yl_w', 'p_lk_w', 't_yl'], b: 's1', plan: ['stn'], draw: ['yl_w'], hl: ['yl_w', 'p_lk_w', 't_yl', 'jh_w'], trains: [T.jhP(2)] },
+  step2:    { show: [...NOYIXI, ...STN, 'yl_w', 'yl_se', 'p_lk_w', 'p_lk_e', 'p_lc_new', 'p_yjl'], b: 's2', plan: ['stn'], draw: ['yl_se'], hl: ['yl_se', 'p_lk_e', 'p_lc_new', 'p_yjl', 'jh_lc', 'jh_s'] },
+  step3:    { show: [...NOPKB, ...STN, ...NEW_DET, 't_tri', 't_bz'], b: 's3', plan: ['stn'], draw: ['yl_ne', 'bz', 'nq_new_n'], hl: ['yl_ne', 'bz', 'nq_new_n', 'nq_mid', 'p_bz', 'p_yjl', 'p_pkb_s', 't_tri', 't_bz'] },
+  run:      { show: [...NOPKB, ...STN, ...NEW_DET, 't_bend', 't_yl'], b: 'core', plan: ['stn'], disused: ['jh_mid', 'nq_old_s', 'lingao', 'p_lc_old', 'linpu3'], hl: [...YL, 'bz', 'nq_new_n', 'jh_w', 'jh_lc', 'jh_s', 'nq_ne', 't_bend', 't_yl'], trains: [T.jhP(2, 'detour'), T.jhF(1, 'detour'), T.nqP(1, 'nq_tmp')] },
+  demolish: { show: [...NOPKB, ...STN, ...NEW_DET, 'x_lc', 'x_hq1', 'x_hq2', 'x_jh', 'x_lp', 'x_lg'], b: 'core', plan: ['stn'], removed: ['jh_mid', 'nq_old_s', 'lingao', 'linpu3', 'p_lc_old', 'huaqi'], hl: ['x_lc', 'x_hq1', 'x_hq2', 'x_jh', 'x_lp', 'x_lg', 't_huaqi', 'huaqi', 'p_lc_old', 'jh_mid', 'nq_old_s', 'lingao', 'linpu3'] },
+  direct:   { show: FINAL, b: 'core', draw: ['jh_new', 'jh_new_w', 'nq_new_stn'], hl: ['jh_new', 'jh_new_w', 'nq_new_stn', ...STN, 't_psc', 'p_gld', 'hsr', 'ic', 't_hsr', 't_ic'], trains: [T.jhP(2, 'jh_final'), T.nqP(1, 'nq_final'), T.hsr(), T.ic()] },
+  split:    { show: [...FINAL, 't_bend'], b: 'core', hl: ['jh_new', 'jh_new_w', 'nq_new_stn', ...STN, ...YL, 'jh_w', 'jh_lc', 'jh_s', 't_bend', 't_yl'], counter: true, trains: [T.jhP(2, 'jh_final'), T.nqP(1, 'nq_final'), { route: 'detour', color: '#fb923c', label: '货车 北绕', n: 3, speed: 1.3 }] },
+  yards:    { show: [...FINAL, 't_hsy', 't_icy', 't_pcy'], b: 'yards', hl: [...STN, 'hsr', 'ic', 'jh_new', 'nq_new_stn', 't_hsy', 't_icy', 't_pcy'], trains: [T.hsr(), T.ic(), T.jhP(1, 'jh_final')] },
+  end:      { show: [...FINAL, 't_bend'], b: 'ov', trains: [T.jhP(2, 'jh_final'), T.nqP(1, 'nq_final'), { route: 'detour', color: '#fb923c', label: '货车', n: 2, speed: 1.3 }, T.hsr(), T.ic()] },
 };
 
 // ---------- 场景切换 ----------
-let current = null;
-let vbNow = [...VB];
-let vbAnim = null;
-
-function setViewBox(target) {
-  const from = [...vbNow];
-  const t0 = performance.now();
-  const dur = 900;
-  cancelAnimationFrame(vbAnim);
-  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-  const step = now => {
-    const k = Math.min(1, (now - t0) / dur);
-    const e = ease(k);
-    vbNow = from.map((v, i) => v + (target[i] - v) * e);
-    svg.setAttribute('viewBox', vbNow.map(v => v.toFixed(1)).join(' '));
-    // 放大时文字别跟着变大太多
-    const small = Math.min(1.5, Math.max(1, 860 / (svg.clientWidth || 860)));
-    svg.style.setProperty('--zf', ((0.45 + 0.7 * vbNow[2] / W) * small).toFixed(3));
-    if (k < 1) vbAnim = requestAnimationFrame(step);
-  };
-  vbAnim = requestAnimationFrame(step);
+function elsOf(layer) {
+  if (layer.getLayers) return layer.getLayers().flatMap(elsOf);
+  const el = layer.getElement && layer.getElement();
+  return el ? [el] : [];
 }
 
+let current = null;
 function apply(id) {
   if (id === current || !STEPS[id]) return;
   const prev = current ? STEPS[current] : null;
@@ -79,17 +83,24 @@ function apply(id) {
   const sets = k => new Set(s[k] || []);
   const plan = sets('plan'), removed = sets('removed'), draw = sets('draw'), disused = sets('disused');
   const prevShow = new Set(prev ? prev.show : []);
-  for (const [k, node] of Object.entries(items)) {
-    const c = node.classList;
-    c.toggle('on', show.has(k));
-    c.toggle('dim', show.has(k) && !!hl && !hl.has(k));
-    c.toggle('plan', plan.has(k));
-    c.toggle('removed', removed.has(k));
-    c.toggle('disused', disused.has(k));
-    c.remove('draw');
-    if (draw.has(k) && !prevShow.has(k)) { void node.getBoundingClientRect(); c.add('draw'); }
+  for (const [k, layer] of Object.entries(items)) {
+    for (const el of elsOf(layer)) {
+      const c = el.classList;
+      c.add('nh');
+      c.toggle('on', show.has(k));
+      c.toggle('dim', show.has(k) && !!hl && !hl.has(k));
+      c.toggle('plan', plan.has(k));
+      c.toggle('removed', removed.has(k));
+      c.toggle('disused', disused.has(k));
+      c.remove('draw');
+      if (draw.has(k) && !prevShow.has(k) && el.getTotalLength) {
+        el.style.setProperty('--len', Math.ceil(el.getTotalLength()));
+        void el.getBoundingClientRect();
+        c.add('draw');
+      }
+    }
   }
-  setViewBox(s.vb || VB);
+  map.flyToBounds(B[s.b || 'ov'], { duration: 1.1, padding: [16, 16] });
   trains.set(s.trains || []);
   document.getElementById('counter').classList.toggle('on', !!s.counter);
   if (s.counter) runCounter();
@@ -97,8 +108,9 @@ function apply(id) {
   const idx = ORDER.indexOf(id);
   document.querySelectorAll('#dots button').forEach((b, i) => b.classList.toggle('on', i === idx));
 }
+// 地图缩放后线长会变，“画线”动画结束就去掉，避免残留虚线
+map.on('zoomend', () => setTimeout(() => document.querySelectorAll('#map .draw').forEach(e => e.classList.remove('draw')), 1600));
 
-// 视频里的计数动画：先低后高
 let counterTimer = null;
 function runCounter() {
   const from = { a: 23, b: 0, c: 0, d: 0 }, to = { a: 65, b: 36, c: 67, d: 1 };
@@ -115,67 +127,159 @@ function runCounter() {
 // ---------- 滚动驱动 ----------
 const stepsEls = [...document.querySelectorAll('.step')];
 const ORDER = stepsEls.map(e => e.dataset.step);
+map.fitBounds(B.ov);
 const io = new IntersectionObserver(entries => {
   for (const e of entries) if (e.isIntersecting) apply(e.target.dataset.step);
 }, { rootMargin: '-45% 0px -45% 0px' });
 stepsEls.forEach(e => io.observe(e));
 apply(ORDER[0]);
 
-// 小圆点导航
 const dots = document.getElementById('dots');
+const goTo = i => stepsEls[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
 stepsEls.forEach((e, i) => {
   const b = document.createElement('button');
   b.title = e.querySelector('h3')?.textContent || '';
   b.setAttribute('aria-label', b.title);
-  b.onclick = () => e.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  b.onclick = () => goTo(i);
   dots.appendChild(b);
+});
+
+// ---------- 键盘：↑ ↓ 翻到上一步 / 下一步 ----------
+const scrollyEl = document.querySelector('.scrolly');
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  const down = e.key === 'ArrowDown' || e.key === 'PageDown';
+  const up = e.key === 'ArrowUp' || e.key === 'PageUp';
+  if (!down && !up) return;
+  const r = scrollyEl.getBoundingClientRect();
+  const before = r.top > innerHeight * 0.5;     // 还在开头
+  const after = r.bottom < innerHeight * 0.5;   // 已到结尾的时间线、词典
+  const idx = ORDER.indexOf(current);
+  if (down) {
+    if (after) return;
+    e.preventDefault();
+    if (before) goTo(0);
+    else if (idx < ORDER.length - 1) goTo(idx + 1);
+    else document.querySelector('.after').scrollIntoView({ behavior: 'smooth' });
+  } else {
+    if (before) return;
+    e.preventDefault();
+    if (after) goTo(ORDER.length - 1);
+    else if (idx > 0) goTo(idx - 1);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 });
 
 // ---------- 名词小词典 ----------
 const GLOSS = {
+  '宁启': '“宁”是南京的简称，“启”是启东（江苏南通下面的一个市）。宁启铁路＝南京到启东的铁路。听视频时容易听成“零起”。',
+  '京沪': '“京”是北京，“沪”是上海。京沪铁路＝北京到上海的铁路。',
+  '津浦': '“津”是天津，“浦”是浦口（南京江北的一个地方）。津浦铁路＝天津到浦口，是京沪铁路北段的前身。',
+  '沪宁': '上海到南京。',
+  '林浦': '“林”是林场站，“浦”是浦口站。林浦线＝林场到浦口的支线。',
+  '林高': '林场到高里。林高联络线＝连接林场和高里的短线。',
+  '永林': '名字应是取自永宁镇和林场两头（按铁路命名习惯推测）。永林联络线就是那条向北绕的黄色新线。',
+  '宁淮': '南京到淮安。',
+  '宁滁': '南京到滁州（安徽）。',
+  '北沿江': '“沿着长江北岸”。北沿江高铁从上海出发，沿长江北岸经南通、扬州到南京北站，再往合肥。它是“沪渝蓉高铁”（上海—重庆—成都）的一段。',
+  '乙烯': '一种基础化工原料。“乙烯专用线”是给化工厂运货的铁路，往北通到六合大厂一带的化工区。',
   '普速': '“普通速度”铁路，相对高铁而言。绿皮车、K/T/Z 字头客车和货车都跑在普速线上，时速一般不超过 160 公里。',
+  '高铁': '高速铁路，时速 250—350 公里，只跑 G/D 字头的动车组，不跑货车。',
+  '城际': '城际铁路：连接附近几座城市的快速铁路，站距比高铁短，像“跨城地铁”。',
+  '普客': '普通旅客列车，也就是走普速线的客车（K、T、Z 字头，或没有字母的慢车）。',
+  '班列': '有固定车次、固定时刻的货运列车，比如中欧班列。普通货车则是“攒够了就发”。',
+  '客车': '铁路上说“客车”就是载人的列车（不是公路上的大巴）。',
+  '货车': '运货的列车。又长又重，跑得慢。',
+  '枢纽': '几条铁路交汇、车站和线路成片的地区。“南京北枢纽”指南京北站及周边这一片线路。',
+  '线路所': '不办理客货业务、只负责控制道岔和信号的“岔路口”。名字常写作“××所”，比如毕庄所、永锦路所。',
+  '联络线': '把两条线路连接起来的短线，让列车能从一条线转到另一条线。',
+  '专用线': '只给某个工厂或企业运货的铁路支线，不跑客车。',
+  '支线': '从主要干线上分出去、通往某个地方的较短线路。',
+  '干线': '连接大城市、运量很大的主要铁路，比如京沪铁路。',
   '疏解': '让几条线路交汇时“各走各的、不在平面上互相穿过”的立体交叉工程。一条线从另一条线上面或下面绕过去，就叫疏解。',
   '咽喉': '车站两头、许多股道收拢成少数几条正线的那一段，形状像漏斗的颈部。列车进站出站都要挤过这里。',
   '平面冲突': '两条进路在同一个平面上交叉：一列车通过时，另一方向的车只能等。它会卡住通过能力，也是安全上的风险点。',
   '拨接': '把既有线路的轨道“拨”到新位置，再与新线接上。施工要在封锁线路的短时间里一口气完成，之后列车就改走新线。',
-  '龙口': '新线与既有线最后接通的那个接口。“合龙”的“龙”。龙口一接，列车就从老线换到了新线。',
-  '割接': '在龙口处把老线断开、把新线接进来。原本是通信/电力行业的词，铁路施工中也常用。',
+  '龙口': '新线与既有线最后接通的那个接口，取“合龙”的意思。龙口一接，列车就从老线换到了新线。',
+  '割接': '在龙口处把老线断开、把新线接进来。',
   '并线': '新线与老线在某点合并成同一条线走。',
-  '线路所': '不办理客货业务、只负责控制道岔和信号的“岔路口”。名字常写作“××所”，比如毕庄所、永锦路所。',
-  '联络线': '把两条线路连接起来的短线，让列车能从一条线转到另一条线。',
   '客货分流': '让客车和货车走不同的线路，互不干扰：客车跑得准点，货车也不用老是给客车让路。',
   '车场': '车站里一组并排的股道和站台。南京北站有三个车场：高铁场、城际场、普速场。',
+  '站台': '旅客上下车的平台。',
+  '股道': '车站里的一条条铁轨（一“线”）。“5 台 9 线”就是 5 个站台、9 条股道。',
   '正线': '直接连接两个车站、列车通过时走的主要线路（相对于站内的到发线等）。',
   '天窗': '运行图里专门留出的、不开行列车的时间段，用来施工和检修。拨接就要在“天窗”或专门批准的封锁时间里做完。',
+  '封锁': '施工期间暂时禁止列车通过某段线路。',
+  '上行': '铁路有方向：一般往北京方向叫“上行”，反方向叫“下行”。复线铁路上下行各有一条轨道。',
+  '复线': '有两条并排轨道的铁路，上行、下行各走一条，互不等待。只有一条轨道的叫“单线”。',
   '三角线': '三条线两两相连构成三角形，列车可以在三个方向之间任意转向。',
+  '既有': '已经存在的、原来的。“既有线”就是现在已经在用的老线。',
+  '江北': '长江以北。南京主城在江南，浦口、六合等区在江北。',
 };
+
+// 每一步里，生词第一次出现时自动变成可点开的解释
+const TERMS = Object.keys(GLOSS).sort((a, b) => b.length - a.length);
+function annotate(root) {
+  const used = new Set([...root.querySelectorAll('dfn')].map(d => d.dataset.g || d.textContent));
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => n.parentElement.closest('dfn, h3, .yard, .no-gloss') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (let node of nodes) {
+    for (;;) {
+      let best = null;
+      for (const t of TERMS) {
+        if (used.has(t)) continue;
+        const i = node.data.indexOf(t);
+        if (i >= 0 && (!best || i < best.i)) best = { t, i };
+      }
+      if (!best) break;
+      const hit = node.splitText(best.i);
+      const rest = hit.splitText(best.t.length);
+      const d = document.createElement('dfn');
+      d.dataset.g = best.t;
+      d.textContent = best.t;
+      hit.replaceWith(d);
+      used.add(best.t);
+      node = rest;
+    }
+  }
+}
+document.querySelectorAll('.step, .hero .lede').forEach(annotate);
+
 const tip = document.getElementById('tip');
-document.querySelectorAll('dfn').forEach(d => {
+function showTip(d) {
   const key = d.dataset.g || d.textContent;
-  if (!GLOSS[key]) return;
+  const txt = GLOSS[key];
+  if (!txt) return;
+  const b = document.createElement('b'); b.textContent = key;
+  tip.replaceChildren(b, txt);
+  tip.hidden = false;
+  const r = d.getBoundingClientRect();
+  const tw = Math.min(340, window.innerWidth - 24);
+  tip.style.width = tw + 'px';
+  tip.style.left = Math.max(12, Math.min(r.left, window.innerWidth - tw - 12)) + 'px';
+  const below = r.bottom + 8;
+  tip.style.top = (below + tip.offsetHeight > window.innerHeight ? r.top - tip.offsetHeight - 8 : below) + 'px';
+}
+document.querySelectorAll('dfn').forEach(d => {
+  if (!GLOSS[d.dataset.g || d.textContent]) return;
   d.tabIndex = 0;
-  const show = () => {
-    tip.innerHTML = `<b>${key}</b>${GLOSS[key]}`;
-    tip.hidden = false;
-    const r = d.getBoundingClientRect();
-    const tw = Math.min(320, window.innerWidth - 24);
-    tip.style.width = tw + 'px';
-    tip.style.left = Math.max(12, Math.min(r.left, window.innerWidth - tw - 12)) + 'px';
-    const below = r.bottom + 8;
-    tip.style.top = (below + tip.offsetHeight > window.innerHeight ? r.top - tip.offsetHeight - 8 : below) + 'px';
-  };
-  d.addEventListener('mouseenter', show);
-  d.addEventListener('focus', show);
-  d.addEventListener('click', show);
+  d.addEventListener('mouseenter', () => showTip(d));
+  d.addEventListener('focus', () => showTip(d));
+  d.addEventListener('click', () => showTip(d));
   d.addEventListener('mouseleave', () => tip.hidden = true);
   d.addEventListener('blur', () => tip.hidden = true);
 });
 window.addEventListener('scroll', () => tip.hidden = true, { passive: true });
 
-// 词典区
 const gl = document.getElementById('glossary-list');
 for (const [k, v] of Object.entries(GLOSS)) {
   const dt = document.createElement('dt'); dt.textContent = k;
   const dd = document.createElement('dd'); dd.textContent = v;
   gl.append(dt, dd);
 }
+const ts = document.getElementById('osm-time');
+if (ts && OSM_TIME) ts.textContent = OSM_TIME.slice(0, 10);

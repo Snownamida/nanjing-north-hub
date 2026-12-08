@@ -1,215 +1,181 @@
-// 示意地图：坐标按视频里卫星底图描摹（1280×720 画面，北在上），只求相对位置大致正确，不是测绘图。
-export const W = 1280, H = 720;
+// 真实地图：Leaflet + 卫星底图，线路几何来自 OpenStreetMap（见 tools/build_data.py）。
+import { RAIL } from './data/rail.js';
+
+const L = window.L;
 
 export const COLORS = {
-  jhOld: '#ef4444',   // 既有京沪线
-  nq: '#a78bfa',      // 宁启线
-  yixi: '#f97316',    // 乙烯专用线
-  linpu: '#b08968',   // 林浦线
-  detour: '#facc15',  // 新京沪线（北绕 / 大弯道）
-  psc: '#2dd4bf',     // 进北站普速场的客线
-  hsr: '#f472b6',     // 北沿江高铁
-  ic: '#38bdf8',      // 城际
+  jh: '#ef4444',     // 京沪线（老）
+  nq: '#a78bfa',     // 宁启线
+  yixi: '#f97316',   // 乙烯专用线
+  linpu: '#c08a5a',  // 林浦线
+  lingao: '#f9a8d4', // 林高联络线
+  yl: '#facc15',     // 永林联络线（北绕）
+  bz: '#a3e635',     // 毕庄联络线
+  psc: '#2dd4bf',    // 京沪新线（进北站普速场）
+  hsr: '#f472b6',    // 北沿江高铁
+  ic: '#38bdf8',     // 宁淮城际
 };
 
-// 线段：id → [d, color, width, extra class]
-export const SEGS = {
-  jh_w:       ['M -20 700 L 415 567 L 470 548', COLORS.jhOld, 5],
-  jh_old_mid: ['M 470 548 C 540 525 600 492 658 480 C 720 468 800 455 855 454 C 905 454 940 520 995 640', COLORS.jhOld, 5],
-  jh_s:       ['M 995 640 L 1060 740', COLORS.jhOld, 5],
-  nq_ne:      ['M 1300 10 C 1150 60 1060 90 1007 112', COLORS.nq, 4],
-  corr:       ['M 1007 112 C 960 140 880 230 790 280', COLORS.nq, 4],
-  nq_old_s:   ['M 790 280 C 730 315 680 360 662 415', COLORS.nq, 4],
-  loop_e:     ['M 662 415 C 650 470 630 522 680 522 C 722 522 742 470 800 457', COLORS.nq, 3.5],
-  loop_w:     ['M 662 415 C 655 455 620 492 560 516', COLORS.nq, 3.5],
-  yixi:       ['M 1075 -10 C 1025 120 968 230 952 330 C 940 420 948 520 1005 625 L 1075 740', COLORS.yixi, 3.5],
-  linpu:      ['M 855 454 C 872 520 862 620 832 740', COLORS.linpu, 3.5],
-  // 新建 / 改建
-  det_w:      ['M 470 548 C 560 500 640 360 790 280', COLORS.detour, 5],
-  det_n:      ['M 1007 112 C 960 140 880 230 790 280', COLORS.detour, 5],
-  det_tri:    ['M 790 280 C 880 225 980 200 985 250 C 988 280 960 300 940 315', COLORS.detour, 5],
-  tri_by:     ['M 1007 112 C 1000 180 975 262 940 315', COLORS.nq, 4],
-  det_s:      ['M 940 315 C 915 380 905 470 935 545 C 950 580 958 596 967 607 L 995 640', COLORS.detour, 5],
-  jh_s_new:   ['M 995 640 L 1060 740', COLORS.detour, 5],
-  psc:        ['M 470 548 C 540 512 600 455 680 447 L 800 447 C 862 447 905 480 935 545', COLORS.psc, 5],
-  nq_new:     ['M 940 315 C 915 372 870 440 800 447', COLORS.nq, 4],
-  hsr:        ['M -20 408 C 300 410 600 418 680 420 L 800 420 C 950 420 1100 402 1300 392', COLORS.hsr, 4],
-  ic:         ['M -20 432 C 300 432 600 434 680 434 L 800 434 C 950 434 1100 424 1300 416', COLORS.ic, 4],
+// 逻辑线路 → 颜色、粗细
+const STYLE = {
+  jh_w: [COLORS.jh, 4], jh_mid: [COLORS.jh, 4], jh_lc: [COLORS.jh, 4], jh_s: [COLORS.jh, 4],
+  nq_ne: [COLORS.nq, 3.5], nq_mid: [COLORS.nq, 3.5], nq_old_s: [COLORS.nq, 3],
+  yixi: [COLORS.yixi, 3], linpu: [COLORS.linpu, 3], linpu3: [COLORS.linpu, 3], lingao: [COLORS.lingao, 2.5],
+  yl_w: [COLORS.yl, 4], yl_ne: [COLORS.yl, 4], yl_se: [COLORS.yl, 4], bz: [COLORS.bz, 3.5],
+  nq_new_n: [COLORS.nq, 3.5], nq_new_stn: [COLORS.nq, 3.5],
+  jh_new: [COLORS.psc, 4], jh_new_w: [COLORS.psc, 4],
+  hsr: [COLORS.hsr, 3.5], ic: [COLORS.ic, 3.5],
 };
 
-// 列车运行路线（把几段线拼起来）
-export const ROUTES = {
-  jh_old: 'M -20 700 L 415 567 L 470 548 C 540 525 600 492 658 480 C 720 468 800 455 855 454 C 905 454 940 520 995 640 L 1060 740',
-  nq_old: 'M 1300 10 C 1150 60 1060 90 1007 112 C 960 140 880 230 790 280 C 730 315 680 360 662 415 C 650 470 630 522 680 522 C 722 522 742 470 800 457 L 855 454 C 905 454 940 520 995 640 L 1060 740',
-  nq_old_w: 'M 1300 10 C 1150 60 1060 90 1007 112 C 960 140 880 230 790 280 C 730 315 680 360 662 415 C 655 455 620 492 560 516 L 470 548 L 415 567 L -20 700',
-  detour: 'M -20 700 L 415 567 L 470 548 C 560 500 640 360 790 280 C 880 225 980 200 985 250 C 988 280 960 300 940 315 C 915 380 905 470 935 545 C 950 580 958 596 967 607 L 995 640 L 1060 740',
-  nq_tmp: 'M 1300 10 C 1150 60 1060 90 1007 112 C 1000 180 975 262 940 315 C 915 380 905 470 935 545 C 950 580 958 596 967 607 L 995 640 L 1060 740',
-  jh_final: 'M -20 700 L 415 567 L 470 548 C 540 512 600 455 680 447 L 800 447 C 862 447 905 480 935 545 C 950 580 958 596 967 607 L 995 640 L 1060 740',
-  nq_final: 'M 1300 10 C 1150 60 1060 90 1007 112 C 1000 180 975 262 940 315 C 915 372 870 440 800 447 L 700 447',
-  hsr: 'M -20 408 C 300 410 600 418 680 420 L 800 420 C 950 420 1100 402 1300 392',
-  ic: 'M 1300 416 C 1100 424 950 434 800 434 L 680 434 C 600 434 300 432 -20 432',
-};
-
-// 点位：id → { x, y, label, kind, dx, dy, anchor }
+// 点位（WGS84，取自 OSM 车站节点；线路所取线路交汇处）
 export const POINTS = {
-  gaoli:   { x: 415, y: 567, label: '高里', kind: 'station', dx: -8, dy: 26, anchor: 'end' },
-  pkb:     { x: 790, y: 280, label: '浦口北站', kind: 'station', dx: -12, dy: -12, anchor: 'end' },
-  pkb_s:   { x: 790, y: 280, label: '浦口北所', kind: 'post', dx: -12, dy: -12, anchor: 'end' },
-  lc_old:  { x: 855, y: 454, label: '原林场站', kind: 'station', dx: 10, dy: -14, anchor: 'start' },
-  lc_new:  { x: 967, y: 607, label: '新林场站', kind: 'station', dx: -14, dy: 6, anchor: 'end' },
-  bz:      { x: 1007, y: 112, label: '毕庄所', kind: 'post', dx: 14, dy: 4, anchor: 'start' },
-  yjl:     { x: 940, y: 315, label: '永锦路所', kind: 'post', dx: 14, dy: 4, anchor: 'start' },
-  gld:     { x: 590, y: 478, label: '高里东所', kind: 'post', dx: 12, dy: 26, anchor: 'start' },
-  lk_w:    { x: 470, y: 548, label: '西侧龙口', kind: 'cut', dx: 0, dy: 34, anchor: 'middle' },
-  lk_e:    { x: 995, y: 640, label: '东侧龙口', kind: 'cut', dx: 16, dy: 5, anchor: 'start' },
+  gaoli:   { ll: [32.1520, 118.6097], label: '高里站', kind: 'station', pos: 'bottom' },
+  yongning:{ ll: [32.1405, 118.5791], label: '永宁镇站', kind: 'station', pos: 'top' },
+  lc_old:  { ll: [32.1624, 118.6752], label: '原林场站', kind: 'station', pos: 'right' },
+  lc_new:  { ll: [32.1490, 118.6890], label: '新林场站', kind: 'station', pos: 'right' },
+  njb:     { ll: [32.1683, 118.6578], label: '南京北站', kind: 'hub', pos: 'top' },
+  huaqi_st:{ ll: [32.1647, 118.6409], label: '花旗营（地名）', kind: 'place', pos: 'left' },
+  pkb:     { ll: [32.1836, 118.6620], label: '浦口北站', kind: 'station', pos: 'left' },
+  pkb_s:   { ll: [32.1851, 118.6628], label: '浦口北所', kind: 'post', pos: 'left' },
+  bz:      { ll: [32.2040, 118.6940], label: '毕庄所', kind: 'post', pos: 'right' },
+  yjl:     { ll: [32.1714, 118.6796], label: '永锦路所', kind: 'post', pos: 'right' },
+  gld:     { ll: [32.1580, 118.6234], label: '高里东所', kind: 'post', pos: 'top' },
+  lk_w:    { ll: [32.1541, 118.6164], label: '西侧龙口', kind: 'cut', pos: 'bottom' },
+  lk_e:    { ll: [32.1458, 118.6919], label: '东侧龙口', kind: 'cut', pos: 'right' },
+  conf:    { ll: [32.1666, 118.6460], label: '平面冲突', kind: 'conflict', pos: 'top' },
 };
 
-// 文字标签：id → [x, y, text, color, size, anchor]
+// 文字标签（线名、方向）
 export const LABELS = {
-  l_w:      [16, 660, '← 往徐州 · 北京（经永宁镇）', '#93a4b8', 17, 'start'],
-  l_s:      [1052, 712, '往南京站（过长江大桥）→', '#93a4b8', 17, 'end'],
-  l_ne:     [1262, 52, '往扬州 · 南通 →', '#93a4b8', 17, 'end'],
-  l_river:  [400, 704, '长 江 在 更 南 边  ↓', '#4b6382', 15, 'middle'],
-  t_jh:     [250, 585, '既有京沪线', COLORS.jhOld, 22, 'middle'],
-  t_nq:     [905, 168, '既有宁启线', COLORS.nq, 22, 'start'],
-  t_yixi:   [1080, 300, '乙烯专用线', COLORS.yixi, 20, 'start'],
-  t_linpu:  [872, 690, '林浦线 → 浦口站', COLORS.linpu, 18, 'start'],
-  t_det:    [600, 330, '京沪新线（北绕）', COLORS.detour, 21, 'end'],
-  t_bend:   [610, 362, '京沪大弯道 +2.8 km', COLORS.detour, 17, 'end'],
-  t_tri:    [1000, 205, '新三角疏解', COLORS.detour, 18, 'start'],
-  t_hsr:    [60, 398, '北沿江高铁', COLORS.hsr, 18, 'start'],
-  t_ic:     [60, 458, '城际（宁淮等）', COLORS.ic, 18, 'start'],
-  t_psc:    [600, 560, '京沪客线 → 普速场', COLORS.psc, 18, 'start'],
-  t_conf:   [612, 360, '平面冲突！', '#fda4af', 22, 'end'],
-  t_huaqi:  [662, 553, '花旗营疏解', '#d8c8ff', 21, 'middle'],
-  t_hsy:    [870, 412, '高铁场', COLORS.hsr, 16, 'start'],
-  t_icy:    [870, 436, '城际场', COLORS.ic, 16, 'start'],
-  t_pcy:    [740, 478, '普速场', COLORS.psc, 16, 'middle'],
+  l_w:     { ll: [32.1350, 118.5720], text: '← 往徐州 · 北京', color: '#e2e8f0' },
+  l_s:     { ll: [32.1250, 118.7230], text: '往南京站（过长江大桥）↘', color: '#e2e8f0' },
+  l_ne:    { ll: [32.2190, 118.6930], text: '往扬州 · 南通 ↗', color: '#e2e8f0' },
+  t_jh:    { ll: [32.1455, 118.5960], text: '京沪铁路', color: COLORS.jh },
+  t_nq:    { ll: [32.1990, 118.6760], text: '宁启铁路', color: COLORS.nq },
+  t_yixi:  { ll: [32.1640, 118.6915], text: '乙烯专用线', color: COLORS.yixi },
+  t_linpu: { ll: [32.1300, 118.6950], text: '林浦线 → 浦口站', color: COLORS.linpu },
+  t_lingao:{ ll: [32.1600, 118.6290], text: '林高联络线', color: COLORS.lingao },
+  t_yl:    { ll: [32.1790, 118.6330], text: '永林联络线（北绕）', color: COLORS.yl },
+  t_bend:  { ll: [32.1755, 118.6330], text: '京沪大弯道 +2.8 km', color: COLORS.yl },
+  t_bz:    { ll: [32.1925, 118.6650], text: '毕庄联络线', color: COLORS.bz },
+  t_tri:   { ll: [32.1900, 118.6880], text: '新三角疏解', color: '#fde68a' },
+  t_psc:   { ll: [32.1625, 118.6110], text: '京沪客线 → 北站普速场', color: COLORS.psc },
+  t_hsr:   { ll: [32.1718, 118.5850], text: '北沿江高铁', color: COLORS.hsr },
+  t_ic:    { ll: [32.1965, 118.6150], text: '宁淮城际', color: COLORS.ic },
+  t_huaqi: { ll: [32.1530, 118.6455], text: '花旗营疏解', color: '#ddd6fe' },
+  t_hsy:   { ll: [32.1712, 118.6650], text: '高铁场', color: COLORS.hsr },
+  t_icy:   { ll: [32.1690, 118.6680], text: '城际场', color: COLORS.ic },
+  t_pcy:   { ll: [32.1638, 118.6640], text: '普速场', color: COLORS.psc },
 };
 
-const NS = 'http://www.w3.org/2000/svg';
-const el = (tag, attrs = {}, parent) => {
-  const e = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  if (parent) parent.appendChild(e);
-  return e;
-};
+export const ROUTES = RAIL.routes;
+export const OSM_TIME = RAIL.osmTimestamp;
 
-export function buildMap(svg) {
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const defs = el('defs', {}, svg);
-  const glow = el('filter', { id: 'glow', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
-  el('feGaussianBlur', { stdDeviation: 4, result: 'b' }, glow);
-  const m = el('feMerge', {}, glow);
-  el('feMergeNode', { in: 'b' }, m);
-  el('feMergeNode', { in: 'SourceGraphic' }, m);
+function dot(kind) {
+  if (kind === 'post') return '<i class="mk post"></i>';
+  if (kind === 'cut' || kind === 'conflict') return '<i class="mk cut"></i>';
+  if (kind === 'hub') return '<i class="mk hub"></i>';
+  if (kind === 'place') return '<i class="mk place"></i>';
+  return '<i class="mk st"></i>';
+}
 
-  // 底：淡网格 + 南面的江
-  const bg = el('g', { class: 'bg' }, svg);
-  el('rect', { x: -400, y: -400, width: W + 800, height: H + 800, fill: 'var(--map-bg)' }, bg);
-  for (let x = 0; x <= W; x += 80) el('line', { x1: x, y1: -400, x2: x, y2: H + 400, class: 'grid' }, bg);
-  for (let y = 0; y <= H; y += 80) el('line', { x1: -400, y1: y, x2: W + 400, y2: y, class: 'grid' }, bg);
-  el('path', { d: 'M -400 790 C 200 760 700 770 1680 740 L 1680 1200 L -400 1200 Z', class: 'river' }, bg);
+export function buildMap(container) {
+  const map = L.map(container, {
+    zoomControl: true, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false,
+    zoomSnap: 0.25, attributionControl: true,
+  });
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 18, className: 'tiles-sat',
+    attribution: '影像 © Esri, Maxar, Earthstar Geographics',
+  });
+  const street = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19, subdomains: 'abcd', className: 'tiles-street',
+    attribution: '底图 © CARTO',
+  });
+  sat.addTo(map);
+  L.control.layers({ '卫星图': sat, '街道图': street }, null, { position: 'topright', collapsed: L.Browser.mobile }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  map.attributionControl.addAttribution('线路 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
+  map.createPane('rail').style.zIndex = 420;
+  map.createPane('pts').style.zIndex = 640;
 
   const items = {};
-  // 北站站区
-  const stn = el('g', { class: 'item', id: 'stn' }, svg);
-  el('rect', { x: 672, y: 400, width: 136, height: 62, rx: 18, class: 'stn-box' }, stn);
-  el('text', { x: 740, y: 390, class: 'stn-label', 'text-anchor': 'middle' }, stn).textContent = '南京北站';
-  items.stn = stn;
+  items.huaqi = L.circle([32.1590, 118.6460], { radius: 750, pane: 'rail', className: 'huaqi-ring', interactive: false });
+  items.stn = L.rectangle([[32.1648, 118.6470], [32.1712, 118.6690]], { pane: 'rail', className: 'stn-box', interactive: false });
 
-  // 花旗营疏解圈
-  const hq = el('g', { class: 'item', id: 'huaqi' }, svg);
-  el('circle', { cx: 662, cy: 470, r: 62, class: 'huaqi-ring' }, hq);
-  items.huaqi = hq;
-
-  const segLayer = el('g', {}, svg);
-  for (const [id, [d, color, w]] of Object.entries(SEGS)) {
-    const g = el('g', { class: 'item seg', id }, segLayer);
-    el('path', { d, stroke: color, 'stroke-width': w + 7, class: 'halo' }, g);
-    const p = el('path', { d, stroke: color, 'stroke-width': w, class: 'line' }, g);
-    p.style.setProperty('--len', Math.ceil(p.getTotalLength ? 2000 : 2000));
-    items[id] = g;
+  for (const [g, segs] of Object.entries(RAIL.lines)) {
+    const [color, w] = STYLE[g] || ['#94a3b8', 2];
+    const grp = L.featureGroup();
+    grp.addLayer(L.polyline(segs, { pane: 'rail', color, weight: w + 6, opacity: 0.25, className: 'halo', interactive: false }));
+    grp.addLayer(L.polyline(segs, { pane: 'rail', color, weight: w, className: 'line', interactive: false, lineCap: 'round' }));
+    items[g] = grp;
   }
 
-  // 平面冲突标记
-  const conf = el('g', { class: 'item', id: 'conf' }, svg);
-  el('circle', { cx: 657, cy: 430, r: 14, class: 'conf-dot' }, conf);
-  el('circle', { cx: 657, cy: 430, r: 14, class: 'conf-pulse' }, conf);
-  items.conf = conf;
-
-  const ptLayer = el('g', {}, svg);
   for (const [id, p] of Object.entries(POINTS)) {
-    const g = el('g', { class: `item pt ${p.kind}`, id: 'p_' + id }, ptLayer);
-    if (p.kind === 'station') {
-      el('circle', { cx: p.x, cy: p.y, r: 8, class: 'st-o' }, g);
-      el('circle', { cx: p.x, cy: p.y, r: 3, class: 'st-i' }, g);
-    } else if (p.kind === 'post') {
-      el('rect', { x: p.x - 6, y: p.y - 6, width: 12, height: 12, transform: `rotate(45 ${p.x} ${p.y})`, class: 'post-d' }, g);
-    } else {
-      el('circle', { cx: p.x, cy: p.y, r: 9, class: 'cut-d' }, g);
-      el('circle', { cx: p.x, cy: p.y, r: 9, class: 'cut-pulse' }, g);
-    }
-    el('text', { x: p.x + p.dx, y: p.y + p.dy, 'text-anchor': p.anchor, class: 'pt-label' }, g).textContent = p.label;
-    items['p_' + id] = g;
+    items['p_' + id] = L.marker(p.ll, {
+      pane: 'pts', interactive: false, keyboard: false,
+      icon: L.divIcon({ className: `pt pt-${p.kind} pos-${p.pos}`, html: `${dot(p.kind)}<b>${p.label}</b>`, iconSize: [0, 0] }),
+    });
+  }
+  for (const [id, t] of Object.entries(LABELS)) {
+    items[id] = L.marker(t.ll, {
+      pane: 'pts', interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'lbl', html: `<span style="color:${t.color}">${t.text}</span>`, iconSize: [0, 0] }),
+    });
+  }
+  const XS = { x_lc: [32.1624, 118.6752], x_hq1: [32.1590, 118.6460], x_hq2: [32.1560, 118.6560], x_jh: [32.1630, 118.6600], x_lp: [32.1530, 118.6865], x_lg: [32.1600, 118.6400], x_yixi: [32.1700, 118.6785] };
+  for (const [id, ll] of Object.entries(XS)) {
+    items[id] = L.marker(ll, { pane: 'pts', interactive: false, keyboard: false, icon: L.divIcon({ className: 'xmark', html: '<i>×</i>', iconSize: [0, 0] }) });
   }
 
-  const lblLayer = el('g', {}, svg);
-  for (const [id, [x, y, t, c, s, a]] of Object.entries(LABELS)) {
-    const tx = el('text', { x, y, fill: c, 'text-anchor': a, class: 'item lbl', id, style: `--fs:${Math.round(s * 1.15)}px` }, lblLayer);
-    tx.textContent = t;
-    items[id] = tx;
-  }
-
-  // 拆除标记
-  const xLayer = el('g', {}, svg);
-  const XS = { x1: [560, 516], x2: [720, 470], x3: [855, 454], x4: [662, 420], x5: [940, 560], x6: [858, 600], x7: [952, 330] };
-  for (const [id, [x, y]] of Object.entries(XS)) {
-    const g = el('g', { class: 'item xmark', id }, xLayer);
-    el('circle', { cx: x, cy: y, r: 12 }, g);
-    el('path', { d: `M ${x - 5} ${y - 5} L ${x + 5} ${y + 5} M ${x + 5} ${y - 5} L ${x - 5} ${y + 5}` }, g);
-    items[id] = g;
-  }
-
-  const trainLayer = el('g', {}, svg);
-  const routePaths = {};
-  const hidden = el('g', { style: 'display:none' }, svg);
-  for (const [id, d] of Object.entries(ROUTES)) routePaths[id] = el('path', { d }, hidden);
-
-  return { items, trainLayer, routePaths };
+  const trainLayer = L.layerGroup().addTo(map);
+  return { map, items, trainLayer };
 }
 
 // ---- 列车动画 ----
+const km = (a, b) => Math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 94.3);
+const prepared = {};
+function prep(id) {
+  if (prepared[id]) return prepared[id];
+  const pts = ROUTES[id];
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + km(pts[i - 1], pts[i]));
+  return (prepared[id] = { pts, cum, len: cum[cum.length - 1] });
+}
+function at(r, d) {
+  let lo = 0, hi = r.cum.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (r.cum[m] <= d) lo = m; else hi = m; }
+  const seg = r.cum[hi] - r.cum[lo] || 1, k = (d - r.cum[lo]) / seg;
+  return [r.pts[lo][0] + (r.pts[hi][0] - r.pts[lo][0]) * k, r.pts[lo][1] + (r.pts[hi][1] - r.pts[lo][1]) * k];
+}
+
 export class Trains {
-  constructor(layer, routePaths) { this.layer = layer; this.paths = routePaths; this.list = []; this.t0 = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop); }
+  constructor(layer) { this.layer = layer; this.list = []; this.t0 = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop); }
   set(specs) {
-    for (const t of this.list) t.g.remove();
+    this.layer.clearLayers();
     this.list = [];
     for (const s of specs) {
-      const path = this.paths[s.route];
-      const len = path.getTotalLength();
+      const r = prep(s.route);
       const n = s.n || 1;
       for (let i = 0; i < n; i++) {
-        const g = el('g', { class: 'train' }, this.layer);
-        el('circle', { r: 13, fill: s.color, opacity: 0.25 }, g);
-        el('circle', { r: 7, fill: s.color, stroke: '#0b1220', 'stroke-width': 2 }, g);
-        if (s.label && i === 0) {
-          const tx = el('text', { x: 14, y: -12, class: 'train-label' }, g);
-          tx.textContent = s.label;
-        }
-        this.list.push({ g, path, len, speed: s.speed || 160, phase: (i / n) + (s.phase || 0), once: s.once });
+        const m = L.marker(r.pts[0], {
+          pane: 'pts', interactive: false, keyboard: false,
+          icon: L.divIcon({ className: 'train', html: `<i style="background:${s.color}"></i>${s.label && i === 0 ? `<b>${s.label}</b>` : ''}`, iconSize: [0, 0] }),
+        }).addTo(this.layer);
+        // speed：动画里每秒走多少公里
+        this.list.push({ m, r, speed: s.speed || 1.6, phase: i / n + (s.phase || 0) });
       }
     }
   }
   loop(now) {
     const t = (now - this.t0) / 1000;
     for (const tr of this.list) {
-      const period = tr.len / tr.speed + 1.2;
-      let f = ((t / period) + tr.phase) % 1;
-      const dist = Math.min(f * period * tr.speed, tr.len);
-      const p = tr.path.getPointAtLength(dist);
-      tr.g.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-      tr.g.style.opacity = dist >= tr.len ? 0 : (f < 0.03 ? f / 0.03 : 1);
+      const period = tr.r.len / tr.speed + 1;
+      const f = ((t / period) + tr.phase) % 1;
+      const d = Math.min(f * period * tr.speed, tr.r.len);
+      tr.m.setLatLng(at(tr.r, d));
+      const el = tr.m.getElement();
+      if (el) el.style.opacity = d >= tr.r.len ? 0 : 1;
     }
     requestAnimationFrame(this.loop);
   }

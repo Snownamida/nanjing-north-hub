@@ -45,7 +45,7 @@ const STEPS = {
   place:    { show: OLD, b: 'ov', hl: [...GEO, 'p_pkb', 'p_lc_old'] },
   jinghu:   { show: OLD, b: 'ov', hl: ['jh_w', 'jh_mid', 'jh_lc', 'jh_s', 't_jh', 'l_w', 'l_s', 'p_gaoli', 'p_yongning', 'p_lc_old'], trains: [T.jhP(2)] },
   ningqi:   { show: OLD, b: 'ov', hl: ['nq_ne', 'nq_mid', 'nq_old_s', 't_nq', 'l_ne', 'p_pkb', 'p_lc_old'], trains: [T.nqP(1), T.nqP(1, 'nq_old_w')] },
-  linpu:    { show: [...OLD, 't_lingao', 'p_puzhen', 'p_pukou'], b: 'linpu', hl: ['linpu', 'linpu3', 't_linpu', 'lingao', 't_lingao', 'p_lc_old', 'p_puzhen', 'p_pukou'], trains: [{ route: 'linpu', color: '#fb923c', label: '货车', speed: 0.9 }] },
+  linpu:    { show: [...OLD, 't_lingao', 't_linpu3', 'p_puzhen', 'p_pukou', 'p_lc_new'], b: 'linpu', hl: ['linpu', 'linpu3', 't_linpu', 't_linpu3', 'lingao', 't_lingao', 'p_lc_old', 'p_lc_new', 'p_puzhen', 'p_pukou'], trains: [{ route: 'linpu', color: '#fb923c', label: '货车', speed: 0.9 }] },
   yixi:     { show: [...OLD, 't_yixi_n', 'p_dachang'], b: 'yixi', hl: ['yixi', 'yixi_n', 't_yixi', 't_yixi_n', 'p_dachang'], trains: [{ route: 'jh_old', color: '#fb923c', label: '货车', speed: 1.1 }] },
   posts:    { show: [...OLD, 'p_bz', 'p_yjl', 'p_gld', 'p_lc_new'], b: 'core', hl: ['p_bz', 'p_yjl', 'p_gld', 'p_pkb', 'p_gaoli', 'p_lc_old', 'p_lc_new'] },
   huaqi:    { show: OLD, b: 'huaqi', hl: ['huaqi', 't_huaqi', 'nq_old_s', 'jh_mid', 'lingao', 'p_huaqi_st'], trains: [T.nqP(1), T.nqP(1, 'nq_old_w'), T.jhP(1)] },
@@ -58,7 +58,7 @@ const STEPS = {
   step2:    { show: [...NOYIXI, ...STN, 'yl_w', 'yl_se', 'p_lk_w', 'p_lk_e', 'p_lc_new', 'p_yjl'], b: 's2', plan: ['stn'], draw: ['yl_se'], hl: ['yl_se', 'p_lk_e', 'p_lc_new', 'p_yjl', 'jh_lc', 'jh_s'] },
   step3:    { show: [...NOPKB, ...STN, ...NEW_DET, 't_tri', 't_bz'], b: 's3', plan: ['stn'], draw: ['yl_ne', 'bz', 'nq_new_n'], hl: ['yl_ne', 'bz', 'nq_new_n', 'nq_mid', 'p_bz', 'p_yjl', 'p_pkb_s', 't_tri', 't_bz'] },
   run:      { show: [...NOPKB, ...STN, ...NEW_DET, 't_bend', 't_yl'], b: 'core', plan: ['stn'], disused: ['jh_mid', 'nq_old_s', 'lingao', 'p_lc_old', 'linpu3'], hl: [...YL, 'bz', 'nq_new_n', 'jh_w', 'jh_lc', 'jh_s', 'nq_ne', 't_bend', 't_yl'], trains: [T.jhP(2, 'detour'), T.jhF(1, 'detour'), T.nqP(1, 'nq_tmp')] },
-  demolish: { show: [...NOPKB, ...STN, ...NEW_DET, 'x_lc', 'x_hq1', 'x_hq2', 'x_jh', 'x_lp', 'x_lg'], b: 'core', plan: ['stn'], removed: ['jh_mid', 'nq_old_s', 'lingao', 'linpu3', 'p_lc_old', 'huaqi'], hl: ['x_lc', 'x_hq1', 'x_hq2', 'x_jh', 'x_lp', 'x_lg', 't_huaqi', 'huaqi', 'p_lc_old', 'jh_mid', 'nq_old_s', 'lingao', 'linpu3'] },
+  demolish: { show: [...NOPKB, ...STN, ...NEW_DET, 'x_lc', 'x_hq1', 'x_hq2', 'x_jh', 'x_lp', 'x_lg', 't_linpu3'], b: 'core', plan: ['stn'], removed: ['jh_mid', 'nq_old_s', 'lingao', 'linpu3', 'p_lc_old', 'huaqi'], hl: ['x_lc', 'x_hq1', 'x_hq2', 'x_jh', 'x_lp', 'x_lg', 't_huaqi', 'huaqi', 'p_lc_old', 'jh_mid', 'nq_old_s', 'lingao', 'linpu3'] },
   direct:   { show: FINAL, b: 'core', draw: ['jh_new', 'jh_new_w', 'nq_new_stn'], hl: ['jh_new', 'jh_new_w', 'nq_new_stn', ...STN, 't_psc', 'p_gld', 'hsr', 'ic', 't_hsr', 't_ic'], trains: [T.jhP(2, 'jh_final'), T.nqP(1, 'nq_final'), T.hsr(), T.ic()] },
   split:    { show: [...FINAL, 't_bend'], b: 'core', hl: ['jh_new', 'jh_new_w', 'nq_new_stn', ...STN, ...YL, 'jh_w', 'jh_lc', 'jh_s', 't_bend', 't_yl'], counter: true, trains: [T.jhP(2, 'jh_final'), T.nqP(1, 'nq_final'), { route: 'detour', color: '#fb923c', label: '货车 北绕', n: 3, speed: 1.3 }] },
   yards:    { show: [...FINAL, 't_hsy', 't_icy', 't_pcy'], b: 'yards', hl: [...STN, 'hsr', 'ic', 'jh_new', 'nq_new_stn', 't_hsy', 't_icy', 't_pcy'], trains: [T.hsr(), T.ic(), T.jhP(1, 'jh_final')] },
@@ -71,7 +71,7 @@ const FAMILIES = [
   ['nq_ne', 'nq_mid', 'nq_old_s', 'nq_new_n', 'nq_new_stn'], // 宁启线
   ['yl_w', 'yl_ne', 'yl_se'],                                // 永林联络线
   ['jh_new', 'jh_new_w'],                                    // 京沪新客线
-  ['yixi', 'yixi_n'], ['linpu', 'linpu3'],
+  ['yixi', 'yixi_n'], ['linpu'],
 ];
 function elsOf(layer) {
   if (layer.getLayers) return layer.getLayers().flatMap(elsOf);
@@ -182,6 +182,7 @@ document.addEventListener('keydown', e => {
 
 // ---------- 名词小词典 ----------
 const GLOSS = {
+  '林浦三线': '林浦线在林场这头的第三条轨道。林浦上行线、下行线从原林场站西头出发；林浦三线从原林场站东头出发，先贴着京沪线往南，到新林场一带再并入前两条。视频标注它要拆除。',
   '到发线': '车站里供列车停下来的股道：停站上下客、等待会车或让别的车先过。直接穿站而过的叫正线。',
   '毕庄联络线': '这次新修的短线：从宁启线上的毕庄所，沿老宁启线的位置往西南，到浦口北所接上永林联络线。有了它，宁启方向（扬州）来的车可以不进北站，经永林联络线往西去高里、徐州。（走向按 OpenStreetMap 地图判断）',
   '永林联络线': '这次改造新修的绕行线。西头在高里东边接京沪线（西侧龙口），向北绕到浦口北所，再向东、向南到新林场接回京沪线（东侧龙口）；中途在浦口北所接毕庄联络线，在永锦路所接宁启新线。过渡期京沪客车、货车都走它；北站建成后，它成为京沪货车绕开北站的“外绕货线”。名字里的“永”“林”应取自永宁镇和林场（推测）。',

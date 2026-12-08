@@ -66,6 +66,13 @@ const STEPS = {
 };
 
 // ---------- 场景切换 ----------
+const FAMILIES = [
+  ['jh_w', 'jh_mid', 'jh_lc', 'jh_s'],                       // 京沪线
+  ['nq_ne', 'nq_mid', 'nq_old_s', 'nq_new_n', 'nq_new_stn'], // 宁启线
+  ['yl_w', 'yl_ne', 'yl_se'],                                // 永林联络线
+  ['jh_new', 'jh_new_w'],                                    // 京沪新客线
+  ['yixi', 'yixi_n'], ['linpu', 'linpu3'],
+];
 function elsOf(layer) {
   if (layer.getLayers) return layer.getLayers().flatMap(elsOf);
   const el = layer.getElement && layer.getElement();
@@ -80,6 +87,8 @@ function apply(id) {
   const s = STEPS[id];
   const show = new Set(s.show || []);
   const hl = s.hl ? new Set(s.hl) : null;
+  // 同一条线被切成了好几段数据；只要高亮其中一段，就整条一起高亮，免得一条线半亮半暗
+  if (hl) for (const fam of FAMILIES) if (fam.some(k => hl.has(k))) fam.forEach(k => hl.add(k));
   const sets = k => new Set(s[k] || []);
   const plan = sets('plan'), removed = sets('removed'), draw = sets('draw'), disused = sets('disused');
   const prevShow = new Set(prev ? prev.show : []);

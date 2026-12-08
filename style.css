@@ -65,6 +65,8 @@ figcaption { color: #5f7290; font-size: 12.5px; margin-top: 8px; line-height: 1.
 .nh { opacity: 0; transition: opacity .6s; }
 .nh.on { opacity: 1; }
 .nh.on.dim { opacity: .22; }
+/* 变暗的点和字只留一个淡点，不留文字，免得字叠字 */
+.pt.nh.on.dim b, .lbl.nh.on.dim, .xmark.nh.on.dim { opacity: 0; }
 path.nh.halo.on { opacity: .25; }
 path.nh.halo.on.dim { opacity: .05; }
 path.nh.plan { stroke-dasharray: 9 8; }
@@ -86,7 +88,7 @@ path.stn-box.plan { fill-opacity: .06; }
 .mk.st { width: 11px; height: 11px; border-radius: 50%; background: #0b1220; border: 2.5px solid #f1f5f9; }
 .mk.place { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; }
 .mk.post { width: 10px; height: 10px; background: #0b1220; border: 2.5px solid #f8fafc; transform: translate(-50%, -50%) rotate(45deg); }
-.mk.hub { width: 16px; height: 16px; border-radius: 5px; background: #f8fafc; box-shadow: 0 0 12px #f8fafc; }
+.mk.hub { width: 9px; height: 9px; border-radius: 3px; background: #f8fafc; box-shadow: 0 0 8px #f8fafc; }
 .mk.cut { width: 12px; height: 12px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 0 0 #fb7185; animation: ping 1.6s infinite; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(251, 113, 133, .8); } 100% { box-shadow: 0 0 0 16px rgba(251, 113, 133, 0); } }
 .pt-post b { color: #f1f5f9; }

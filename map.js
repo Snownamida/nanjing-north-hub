@@ -6,7 +6,7 @@ const L = window.L;
 export const COLORS = {
   jh: '#ef4444',     // 京沪线（老）
   nq: '#a78bfa',     // 宁启线（老）
-  nqn: '#f5d0fe',    // 宁启新线（浅粉紫，和老宁启区分）
+  nqn: '#818cf8',    // 宁启新线（靛蓝紫，和老宁启的紫、北沿江的粉都分开）
   yixi: '#e7e5e4',   // 乙烯专用线（浅灰白，和林浦线、货车的橙棕色拉开）
   linpu: '#c08a5a',  // 林浦线（上、下行）
   linpu3: '#f0d08a', // 林浦三线
@@ -46,6 +46,7 @@ export const POINTS = {
   lk_w:    { ll: [32.1541, 118.6164], label: '西侧龙口', kind: 'cut', pos: 'bottom' },
   lk_e:    { ll: [32.1458, 118.6919], label: '东侧龙口', kind: 'cut', pos: 'right' },
   conf:    { ll: [32.1666, 118.6460], label: '平面冲突', kind: 'conflict', pos: 'top' },
+  hqs:     { ll: [32.1636, 118.6476], label: '花旗营线路所（大致位置）', kind: 'post', pos: 'right' },
   puzhen:  { ll: [32.1187, 118.6897], label: '浦镇站（货运，中车浦镇）', kind: 'station', pos: 'right' },
   dachang: { ll: [32.2311, 118.7350], label: '大厂', kind: 'place', pos: 'left' },
   pukou:   { ll: [32.0993, 118.7135], label: '浦口站（老“南京北站”）', kind: 'station', pos: 'right' },
@@ -54,9 +55,12 @@ export const POINTS = {
 // 文字标签（线名、方向）
 export const LABELS = {
   l_w:     { ll: [32.1350, 118.5720], text: '← 往徐州 · 北京', color: '#e2e8f0' },
-  l_s:     { ll: [32.1250, 118.7230], text: '往南京站（过长江大桥）↘', color: '#e2e8f0' },
+  l_s:     { ll: [32.1320, 118.7080], text: '往南京站（过长江大桥）↘', color: '#e2e8f0' },
   l_ne:    { ll: [32.2080, 118.7060], text: '往扬州 · 南通 ↗', color: '#e2e8f0' },
-  l_river: { ll: [32.1180, 118.7380], text: '长江', color: '#93c5fd' },
+  l_river: { ll: [32.1150, 118.7400], text: '长江', color: '#93c5fd' },
+  t_throat:{ ll: [32.1712, 118.6525], text: '北站西咽喉', color: '#f8fafc' },
+  t_corr:  { ll: [32.1640, 118.6840], text: '东走廊', color: '#fef3c7' },
+  t_jan:   { ll: [32.1440, 118.7000], text: '2026 年 1 月在这里拨接', color: '#fecaca' },
   t_jh:    { ll: [32.1455, 118.5960], text: '京沪铁路', color: COLORS.jh },
   t_nq:    { ll: [32.1990, 118.6760], text: '宁启铁路', color: COLORS.nq },
   t_yixi:  { ll: [32.1700, 118.6900], text: '乙烯专用线', color: COLORS.yixi },
@@ -182,7 +186,7 @@ export function buildMap(container) {
   const XS = {
     x_lc: [[32.1624, 118.6752], '拆：原林场站', 'r'], x_hq1: [[32.1560, 118.6470], '拆：花旗营疏解', 'b'],
     x_jh: [[32.1632, 118.6640], '拆：老京沪线（这一段）', 't'], x_lp: [[32.1530, 118.6865], '拆：林浦三线', 'r'],
-    x_lg: [[32.1602, 118.6330], '拆：林高联络线', 'l'], x_yixi: [[32.1700, 118.6785], '拆：乙烯专用线（这一段）', 'r'],
+    x_lg: [[32.1602, 118.6330], '拆：林高联络线', 'l'], x_nq: [[32.1730, 118.6500], '拆：老宁启线（这一段）', 'l'], x_yixi: [[32.1700, 118.6785], '拆：乙烯专用线（这一段）', 'r'],
   };
   for (const [id, [ll, t, pos]] of Object.entries(XS)) {
     items[id] = L.marker(ll, { pane: 'pts', interactive: false, keyboard: false, icon: L.divIcon({ className: `xmark xp-${pos}`, html: `<i>×</i><b>${t}</b>`, iconSize: [0, 0] }) });

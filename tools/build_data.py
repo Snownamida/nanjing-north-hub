@@ -150,10 +150,30 @@ def r5(p):
     return [round(p[0], 5), round(p[1], 5)]
 
 
+def dist(a, b):
+    return math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 94.3)
+
+
+def near_dup(g, kept):
+    """双线铁路的两条轨道在 OSM 里是两条 way，贴得很近；画成两条虚线会叠成实线，所以只留一条。"""
+    if not kept:
+        return False
+    samp = g[::max(1, len(g) // 12)]
+    hit = 0
+    for p in samp:
+        if any(dist(p, q) < 0.035 for k in kept for q in k):
+            hit += 1
+    return hit >= 0.8 * len(samp)
+
+
 lines = {}
 for g, ws in groups.items():
     out = []
-    for w in ws:
+    kept = []
+    for w in sorted(ws, key=lambda w: -len(w['geometry'])):
+        if near_dup(pts(w), kept):
+            continue
+        kept.append(pts(w))
         for s in clip_line(pts(w), YIXI_CLIP if g.startswith('yixi') else CLIP):
             out.append([r5(p) for p in s])
     if out:

@@ -51,7 +51,7 @@ figcaption { color: #5f7290; font-size: 12.5px; margin-top: 8px; line-height: 1.
 .recap li { margin: 8px 0; }
 
 .yards { display: grid; gap: 8px; margin: 6px 0 14px; }
-.yard { display: grid; grid-template-columns: 4.5em 5.5em 1fr; gap: 8px; align-items: baseline; padding: 8px 12px; border-radius: 8px; background: #0c1626; border-left: 4px solid; font-size: 15px; }
+.yard { display: grid; grid-template-columns: 4.5em 9em 1fr; gap: 8px; align-items: baseline; padding: 8px 12px; border-radius: 8px; background: #0c1626; border-left: 4px solid; font-size: 15px; }
 .yard i { font-style: normal; color: var(--dim); font-size: 13.5px; line-height: 1.5; }
 .y-hsr { border-color: #f472b6; } .y-ic { border-color: #38bdf8; } .y-psc { border-color: #2dd4bf; }
 
@@ -65,8 +65,13 @@ figcaption { color: #5f7290; font-size: 12.5px; margin-top: 8px; line-height: 1.
 .nh { opacity: 0; transition: opacity .6s; }
 .nh.on { opacity: 1; }
 .nh.on.dim { opacity: .22; }
-/* 变暗的点和字只留一个淡点，不留文字，免得字叠字 */
-.pt.nh.on.dim b, .lbl.nh.on.dim, .xmark.nh.on.dim { opacity: 0; }
+/* 变暗的线名、叉号不显示文字；变暗的站名保留但更淡（重叠时由脚本避让） */
+.lbl.nh.on.dim, .xmark.nh.on.dim { opacity: 0; }
+.pt.nh.on.dim { opacity: .75; }
+.pt.nh.on.dim b { opacity: .7; font-weight: 500; }
+path.nh.casing.on { opacity: .9; }
+path.nh.casing.on.dim { opacity: .2; }
+path.nh.plan.casing { opacity: .5 !important; }
 path.nh.halo.on { opacity: .25; }
 path.nh.halo.on.dim { opacity: .05; }
 path.nh.plan { stroke-dasharray: 9 8; }
@@ -103,7 +108,7 @@ path.stn-box.plan { fill-opacity: .06; }
   color: #fecaca; font: 800 15px/16px var(--sans); text-align: center; font-style: normal; }
 .xmark b { position: absolute; left: 13px; top: 0; transform: translateY(-50%); white-space: nowrap; font: 700 12px/1.2 var(--sans); color: #fecaca;
   text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
-.train i { position: absolute; transform: translate(-50%, -50%); width: 11px; height: 11px; border-radius: 50%; border: 2px solid #0b1220; box-shadow: 0 0 0 5px rgba(255, 255, 255, .18); }
+.train i { position: absolute; transform: translate(-50%, -50%); width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #0b1220; }
 .train b { left: 10px; top: -18px; font-size: 12px; }
 kbd { font: 600 13px var(--sans); background: #1e293b; border: 1px solid #334155; border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; color: #e2e8f0; }
 .dfn-demo { border-bottom: 1.5px dashed #7dd3fc; color: #e0f2fe; }
@@ -167,3 +172,8 @@ kbd { font: 600 13px var(--sans); background: #1e293b; border: 1px solid #334155
 .xmark.xp-l b { left: auto; right: 13px; }
 .xmark.xp-t b { left: 0; top: -12px; transform: translate(-50%, -100%); }
 .xmark.xp-b b { left: 0; top: 12px; transform: translateX(-50%); }
+
+.stage { position: absolute; left: 56px; top: 10px; z-index: 900; padding: 4px 10px; border-radius: 6px; font: 700 12.5px/1.4 var(--sans);
+  background: rgba(11, 18, 32, .88); border: 1px solid #334155; color: #e2e8f0; pointer-events: none; }
+.stage.video { border-color: #a16207; color: #fde68a; }
+.stage.final { border-color: #0f766e; color: #99f6e4; }

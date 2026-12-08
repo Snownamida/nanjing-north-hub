@@ -6,10 +6,10 @@ const L = window.L;
 export const COLORS = {
   jh: '#ef4444',     // 京沪线（老）
   nq: '#a78bfa',     // 宁启线（老）
-  nqn: '#818cf8',    // 宁启新线（靛蓝紫，和老宁启的紫、北沿江的粉都分开）
+  nqn: '#a78bfa',    // 宁启新线：和老宁启同色，但加白边（见 CASED），一眼能分开
   yixi: '#e7e5e4',   // 乙烯专用线（浅灰白，和林浦线、货车的橙棕色拉开）
-  linpu: '#c08a5a',  // 林浦线（上、下行）
-  linpu3: '#f0d08a', // 林浦三线
+  linpu: '#c9a66b',  // 林浦线（土黄，避开货车的橙色）
+  linpu3: '#7fb58f', // 林浦三线（灰绿）
   lingao: '#fca5a5', // 林高联络线（原京沪上行线，用浅红，和高铁的粉色拉开）
   yl: '#facc15',     // 永林联络线（北绕）
   bz: '#a3e635',     // 毕庄联络线
@@ -46,6 +46,7 @@ export const POINTS = {
   lk_w:    { ll: [32.1541, 118.6164], label: '西侧龙口', kind: 'cut', pos: 'bottom' },
   lk_e:    { ll: [32.1458, 118.6919], label: '东侧龙口', kind: 'cut', pos: 'right' },
   conf:    { ll: [32.1666, 118.6460], label: '平面冲突', kind: 'conflict', pos: 'top' },
+  jan:     { ll: [32.1470, 118.6905], label: '2026 年 1 月拨接处', kind: 'cut', pos: 'right' },
   hqs:     { ll: [32.1636, 118.6476], label: '花旗营线路所（大致位置）', kind: 'post', pos: 'right' },
   puzhen:  { ll: [32.1187, 118.6897], label: '浦镇站（货运，中车浦镇）', kind: 'station', pos: 'right' },
   dachang: { ll: [32.2311, 118.7350], label: '大厂', kind: 'place', pos: 'left' },
@@ -58,9 +59,9 @@ export const LABELS = {
   l_s:     { ll: [32.1320, 118.7080], text: '往南京站（过长江大桥）↘', color: '#e2e8f0' },
   l_ne:    { ll: [32.2080, 118.7060], text: '往扬州 · 南通 ↗', color: '#e2e8f0' },
   l_river: { ll: [32.1150, 118.7400], text: '长江', color: '#93c5fd' },
-  t_throat:{ ll: [32.1712, 118.6525], text: '北站西咽喉', color: '#f8fafc' },
-  t_corr:  { ll: [32.1640, 118.6840], text: '东走廊', color: '#fef3c7' },
-  t_jan:   { ll: [32.1440, 118.7000], text: '2026 年 1 月在这里拨接', color: '#fecaca' },
+  t_throat:{ ll: [32.1640, 118.6500], text: '北站西咽喉 ↗', color: '#f8fafc' },
+  t_corr:  { ll: [32.1600, 118.6860], text: '东走廊', color: '#fef3c7' },
+
   t_jh:    { ll: [32.1455, 118.5960], text: '京沪铁路', color: COLORS.jh },
   t_nq:    { ll: [32.1990, 118.6760], text: '宁启铁路', color: COLORS.nq },
   t_yixi:  { ll: [32.1700, 118.6900], text: '乙烯专用线', color: COLORS.yixi },
@@ -77,9 +78,10 @@ export const LABELS = {
   t_hsr:   { ll: [32.1718, 118.5850], text: '北沿江高铁', color: COLORS.hsr },
   t_ic:    { ll: [32.1965, 118.6150], text: '宁淮城际', color: COLORS.ic },
   t_huaqi: { ll: [32.1530, 118.6455], text: '花旗营疏解', color: '#ddd6fe' },
-  t_hsy:   { ll: [32.1712, 118.6650], text: '高铁场', color: COLORS.hsr },
-  t_icy:   { ll: [32.1690, 118.6680], text: '城际场', color: COLORS.ic },
-  t_pcy:   { ll: [32.1638, 118.6640], text: '普速场', color: COLORS.psc },
+  t_hsy:   { ll: [32.1704, 118.6648], text: '← 高铁场', color: COLORS.hsr },
+  t_icy:   { ll: [32.1687, 118.6648], text: '← 城际场', color: COLORS.ic },
+  t_pcy:   { ll: [32.1669, 118.6648], text: '← 普速场', color: COLORS.psc },
+  t_linpu_q:{ ll: [32.1450, 118.6800], text: '林浦线（以后怎么接入，未定）', color: COLORS.linpu },
 };
 
 // 线名标签挂在哪条线上：标签原位置跑出画面时，沿这条线找一个画面内的位置
@@ -109,22 +111,36 @@ export function placeLabels(map, items) {
     }
     m.setLatLng(ll);
   }
-  // 最后一道保险：任何文字超出地图边框，就往里推
+  // 任何文字超出地图边框，就往里推；再做避让：重叠时只留更重要的
   const box = map.getContainer().getBoundingClientRect();
-  for (const m of Object.values(items)) {
+  const taken = [...map.getContainer().querySelectorAll('.leaflet-control')].map(c => c.getBoundingClientRect());
+  const cand = [];
+  for (const [id, m] of Object.entries(items)) {
     const el = m.getElement && m.getElement();
     if (!el || !el.classList || !el.classList.contains('on')) continue;
     for (const tx of el.querySelectorAll('b, span')) {
       tx.style.translate = '';
+      tx.style.visibility = '';
       const r = tx.getBoundingClientRect();
       if (!r.width) continue;
       let dx = 0, dy = 0;
       if (r.left < box.left + 6) dx = box.left + 6 - r.left;
       else if (r.right > box.right - 6) dx = box.right - 6 - r.right;
       if (r.top < box.top + 6) dy = box.top + 6 - r.top;
-      else if (r.bottom > box.bottom - 24) dy = box.bottom - 24 - r.bottom;
+      else if (r.bottom > box.bottom - 22) dy = box.bottom - 22 - r.bottom;
       if (dx || dy) tx.style.translate = `${dx}px ${dy}px`;
+      const dim = el.classList.contains('dim');
+      // 优先级：亮的站/所/叉号 > 亮的线名 > 方向标签 > 暗的站名
+      const kind = el.classList.contains('xmark') || el.classList.contains('pt') ? 3 : id.startsWith('l_') ? 1 : 2;
+      cand.push({ tx, pri: (dim ? 0 : 10) + kind });
     }
+  }
+  cand.sort((a, b) => b.pri - a.pri);
+  for (const c of cand) {
+    const r = c.tx.getBoundingClientRect();
+    const hit = taken.some(t => r.left < t.right + 2 && r.right > t.left - 2 && r.top < t.bottom + 1 && r.bottom > t.top - 1);
+    if (hit) c.tx.style.visibility = 'hidden';
+    else taken.push(r);
   }
 }
 
@@ -166,7 +182,8 @@ export function buildMap(container) {
   for (const [g, segs] of Object.entries(RAIL.lines)) {
     const [color, w] = STYLE[g] || ['#94a3b8', 2];
     const grp = L.featureGroup();
-    grp.addLayer(L.polyline(segs, { pane: 'rail', color, weight: w + 6, opacity: 0.25, className: 'halo', interactive: false }));
+    const cased = /^nq_new/.test(g);   // 宁启新线：白边，和老宁启线、北沿江高铁区分
+    grp.addLayer(L.polyline(segs, { pane: 'rail', color: cased ? '#ffffff' : color, weight: cased ? w + 4 : w + 6, opacity: cased ? 0.9 : 0.25, className: cased ? 'casing' : 'halo', interactive: false }));
     grp.addLayer(L.polyline(segs, { pane: 'rail', color, weight: w, className: 'line', interactive: false, lineCap: 'round' }));
     items[g] = grp;
   }

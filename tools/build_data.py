@@ -154,16 +154,27 @@ def dist(a, b):
     return math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 94.3)
 
 
+def densify(g, step):
+    """两个点之间按 step 公里加密，免得只有两个端点的长直线被误判。"""
+    out = []
+    for a, b in zip(g, g[1:]):
+        n = max(1, int(dist(a, b) / step))
+        out += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
+    out.append(g[-1])
+    return out
+
+
 def near_dup(g, kept):
     """双线铁路的两条轨道在 OSM 里是两条 way，贴得很近；画成两条虚线会叠成实线，所以只留一条。"""
     if not kept:
         return False
-    samp = g[::max(1, len(g) // 12)]
+    samp = densify(g, 0.1)
+    samp = samp[::max(1, len(samp) // 20)]
     hit = 0
     for p in samp:
         if any(dist(p, q) < 0.035 for k in kept for q in k):
             hit += 1
-    return hit >= 0.8 * len(samp)
+    return hit >= 0.9 * len(samp)
 
 
 lines = {}
@@ -173,7 +184,7 @@ for g, ws in groups.items():
     for w in sorted(ws, key=lambda w: -len(w['geometry'])):
         if near_dup(pts(w), kept):
             continue
-        kept.append(pts(w))
+        kept.append(densify(pts(w), 0.02))
         for s in clip_line(pts(w), YIXI_CLIP if g.startswith('yixi') else CLIP):
             out.append([r5(p) for p in s])
     if out:

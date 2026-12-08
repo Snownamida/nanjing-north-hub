@@ -20,6 +20,7 @@ SRC = ROOT / 'tools' / 'osm-rail.json'
 OUT = ROOT / 'data' / 'rail.js'
 BBOX = (32.08, 118.55, 32.28, 118.82)  # 下载范围 s,w,n,e
 CLIP = (32.092, 118.555, 32.235, 118.745)  # 输出范围
+YIXI_CLIP = (32.092, 118.555, 32.280, 118.800)  # 乙烯专用线一直通到大厂，单独放宽
 
 QUERY = f"""[out:json][timeout:90];
 (way["railway"~"^(rail|construction|proposed|disused|abandoned|razed)$"]{BBOX};
@@ -94,7 +95,7 @@ def classify(w):
     if n == '宁启线' and st == 'construction':
         return 'nq_new_n' if lat > 32.1716 else 'nq_new_stn'
     if n == '乙烯专用线':
-        return 'yixi'
+        return 'yixi' if lat < 32.19 else 'yixi_n'
     if n == '林浦线':
         return 'linpu'
     if n == '林浦三线':
@@ -128,11 +129,11 @@ for w in ways:
     groups.setdefault(g, []).append(w)
 
 
-def clip_line(line):
+def clip_line(line, box=CLIP):
     """只保留落在输出范围内的连续片段（两端各多留一个点）。"""
     segs, cur = [], []
     for i, p in enumerate(line):
-        if inside(p):
+        if inside(p, box):
             if not cur and i > 0:
                 cur.append(line[i - 1])
             cur.append(p)
@@ -153,7 +154,7 @@ lines = {}
 for g, ws in groups.items():
     out = []
     for w in ws:
-        for s in clip_line(pts(w)):
+        for s in clip_line(pts(w), YIXI_CLIP if g.startswith('yixi') else CLIP):
             out.append([r5(p) for p in s])
     if out:
         lines[g] = out

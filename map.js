@@ -6,9 +6,9 @@ const L = window.L;
 export const COLORS = {
   jh: '#ef4444',     // 京沪线（老）
   nq: '#a78bfa',     // 宁启线
-  yixi: '#f97316',   // 乙烯专用线
+  yixi: '#e7e5e4',   // 乙烯专用线（浅灰白，和林浦线、货车的橙棕色拉开）
   linpu: '#c08a5a',  // 林浦线
-  lingao: '#f9a8d4', // 林高联络线
+  lingao: '#fca5a5', // 林高联络线（原京沪上行线，用浅红，和高铁的粉色拉开）
   yl: '#facc15',     // 永林联络线（北绕）
   bz: '#a3e635',     // 毕庄联络线
   psc: '#2dd4bf',    // 京沪新线（进北站普速场）
@@ -20,7 +20,7 @@ export const COLORS = {
 const STYLE = {
   jh_w: [COLORS.jh, 4], jh_mid: [COLORS.jh, 4], jh_lc: [COLORS.jh, 4], jh_s: [COLORS.jh, 4],
   nq_ne: [COLORS.nq, 3.5], nq_mid: [COLORS.nq, 3.5], nq_old_s: [COLORS.nq, 3],
-  yixi: [COLORS.yixi, 3], linpu: [COLORS.linpu, 3], linpu3: [COLORS.linpu, 3], lingao: [COLORS.lingao, 2.5],
+  yixi: [COLORS.yixi, 3], yixi_n: [COLORS.yixi, 3], linpu: [COLORS.linpu, 3], linpu3: [COLORS.linpu, 3], lingao: [COLORS.lingao, 2.5],
   yl_w: [COLORS.yl, 4], yl_ne: [COLORS.yl, 4], yl_se: [COLORS.yl, 4], bz: [COLORS.bz, 3.5],
   nq_new_n: [COLORS.nq, 3.5], nq_new_stn: [COLORS.nq, 3.5],
   jh_new: [COLORS.psc, 4], jh_new_w: [COLORS.psc, 4],
@@ -44,6 +44,7 @@ export const POINTS = {
   lk_e:    { ll: [32.1458, 118.6919], label: '东侧龙口', kind: 'cut', pos: 'right' },
   conf:    { ll: [32.1666, 118.6460], label: '平面冲突', kind: 'conflict', pos: 'top' },
   puzhen:  { ll: [32.1187, 118.6897], label: '浦镇站（货运，中车浦镇）', kind: 'station', pos: 'right' },
+  dachang: { ll: [32.2311, 118.7350], label: '大厂', kind: 'place', pos: 'left' },
   pukou:   { ll: [32.0993, 118.7135], label: '浦口站（老“南京北站”）', kind: 'station', pos: 'right' },
 };
 
@@ -55,6 +56,7 @@ export const LABELS = {
   t_jh:    { ll: [32.1455, 118.5960], text: '京沪铁路', color: COLORS.jh },
   t_nq:    { ll: [32.1990, 118.6760], text: '宁启铁路', color: COLORS.nq },
   t_yixi:  { ll: [32.1640, 118.6915], text: '乙烯专用线', color: COLORS.yixi },
+  t_yixi_n:{ ll: [32.2520, 118.7560], text: '乙烯专用线 → 大厂化工区', color: COLORS.yixi },
   t_linpu: { ll: [32.1330, 118.6800], text: '林浦线', color: COLORS.linpu },
   t_lingao:{ ll: [32.1600, 118.6290], text: '林高联络线', color: COLORS.lingao },
   t_yl:    { ll: [32.1790, 118.6330], text: '永林联络线（北绕）', color: COLORS.yl },

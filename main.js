@@ -11,7 +11,7 @@ const B = {
   huaqi: [[32.150, 118.622], [32.174, 118.682]],
   conf:  [[32.155, 118.628], [32.177, 118.676]],
   linpu: [[32.095, 118.630], [32.175, 118.725]],
-  yixi:  [[32.140, 118.640], [32.220, 118.735]],
+  yixi:  [[32.145, 118.640], [32.275, 118.790]],
   s1:    [[32.146, 118.598], [32.194, 118.682]],
   s2:    [[32.140, 118.650], [32.185, 118.708]],
   s3:    [[32.163, 118.640], [32.212, 118.712]],
@@ -20,14 +20,14 @@ const B = {
 
 // ---------- 场景定义 ----------
 const GEO = ['l_w', 'l_s', 'l_ne', 'p_gaoli', 'p_yongning'];
-const OLD = [...GEO, 'jh_w', 'jh_mid', 'jh_lc', 'jh_s', 'nq_ne', 'nq_mid', 'nq_old_s', 'yixi', 'linpu', 'linpu3', 'lingao',
+const OLD = [...GEO, 'jh_w', 'jh_mid', 'jh_lc', 'jh_s', 'nq_ne', 'nq_mid', 'nq_old_s', 'yixi', 'yixi_n', 'linpu', 'linpu3', 'lingao',
   'p_pkb', 'p_lc_old', 'huaqi', 'p_huaqi_st', 't_jh', 't_nq', 't_yixi', 't_linpu', 't_huaqi'];
 const NOYIXI = OLD.filter(i => i !== 'yixi' && i !== 't_yixi');
 const NOPKB = NOYIXI.filter(i => i !== 'p_pkb');
 const YL = ['yl_w', 'yl_ne', 'yl_se'];
 const NEW_DET = [...YL, 'bz', 'nq_new_n', 'p_bz', 'p_yjl', 'p_pkb_s', 'p_lc_new'];
 const STN = ['stn', 'p_njb'];
-const FINAL = [...GEO, 'jh_w', 'jh_lc', 'jh_s', 'nq_ne', 'nq_mid', 'linpu', ...NEW_DET, ...STN, 'nq_new_stn', 'jh_new', 'jh_new_w',
+const FINAL = [...GEO, 'jh_w', 'jh_lc', 'jh_s', 'nq_ne', 'nq_mid', 'linpu', 'yixi_n', ...NEW_DET, ...STN, 'nq_new_stn', 'jh_new', 'jh_new_w',
   'hsr', 'ic', 'p_gld', 't_yl', 't_psc', 't_hsr', 't_ic', 't_tri', 't_nq', 't_jh'];
 
 const T = {
@@ -46,14 +46,14 @@ const STEPS = {
   jinghu:   { show: OLD, b: 'ov', hl: ['jh_w', 'jh_mid', 'jh_lc', 'jh_s', 't_jh', 'l_w', 'l_s', 'p_gaoli', 'p_yongning', 'p_lc_old'], trains: [T.jhP(2)] },
   ningqi:   { show: OLD, b: 'ov', hl: ['nq_ne', 'nq_mid', 'nq_old_s', 't_nq', 'l_ne', 'p_pkb', 'p_lc_old'], trains: [T.nqP(1), T.nqP(1, 'nq_old_w')] },
   linpu:    { show: [...OLD, 't_lingao', 'p_puzhen', 'p_pukou'], b: 'linpu', hl: ['linpu', 'linpu3', 't_linpu', 'lingao', 't_lingao', 'p_lc_old', 'p_puzhen', 'p_pukou'], trains: [{ route: 'linpu', color: '#fb923c', label: '货车', speed: 0.9 }] },
-  yixi:     { show: OLD, b: 'yixi', hl: ['yixi', 't_yixi'], trains: [{ route: 'jh_old', color: '#fb923c', label: '货车', speed: 1.1 }] },
+  yixi:     { show: [...OLD, 't_yixi_n', 'p_dachang'], b: 'yixi', hl: ['yixi', 'yixi_n', 't_yixi', 't_yixi_n', 'p_dachang'], trains: [{ route: 'jh_old', color: '#fb923c', label: '货车', speed: 1.1 }] },
   posts:    { show: [...OLD, 'p_bz', 'p_yjl', 'p_gld', 'p_lc_new'], b: 'core', hl: ['p_bz', 'p_yjl', 'p_gld', 'p_pkb', 'p_gaoli', 'p_lc_old', 'p_lc_new'] },
   huaqi:    { show: OLD, b: 'huaqi', hl: ['huaqi', 't_huaqi', 'nq_old_s', 'jh_mid', 'lingao', 'p_huaqi_st'], trains: [T.nqP(1), T.nqP(1, 'nq_old_w'), T.jhP(1)] },
   mixed:    { show: OLD, b: 'core', hl: ['jh_mid', 'jh_w', 'jh_lc', 'jh_s', 'p_lc_old', 'nq_old_s'], trains: [T.jhP(3), T.jhF(2), T.nqP(1)] },
   north:    { show: [...OLD, ...STN, ...YL, 'hsr', 'ic', 't_hsr', 't_ic'], b: 'core', plan: ['stn', ...YL, 'hsr', 'ic'], hl: [...STN, ...YL, 'hsr', 'ic', 't_hsr', 't_ic'] },
   conflict: { show: [...OLD, ...STN, 'p_conf', 'jh_new'], b: 'conf', plan: ['stn', 'jh_new'], hl: [...STN, 'p_conf', 'huaqi', 't_huaqi', 'jh_new', 'nq_old_s', 'lingao'] },
   window:   { show: [...OLD, ...STN], b: 'core', plan: ['stn'], hl: ['jh_w', 'jh_mid', 'jh_lc', 'jh_s'], trains: [T.jhP(4), T.jhF(3)] },
-  yixi_rm:  { show: [...OLD, ...STN, 'x_yixi'], b: 'yixi', plan: ['stn'], removed: ['yixi'], hl: ['yixi', 't_yixi', 'x_yixi'] },
+  yixi_rm:  { show: [...OLD, ...STN, 'x_yixi', 't_yixi_n', 'p_dachang'], b: 'yixi', plan: ['stn'], removed: ['yixi'], hl: ['yixi', 'yixi_n', 't_yixi', 't_yixi_n', 'p_dachang', 'x_yixi'] },
   step1:    { show: [...NOYIXI, ...STN, 'yl_w', 'p_lk_w', 't_yl'], b: 's1', plan: ['stn'], draw: ['yl_w'], hl: ['yl_w', 'p_lk_w', 't_yl', 'jh_w'], trains: [T.jhP(2)] },
   step2:    { show: [...NOYIXI, ...STN, 'yl_w', 'yl_se', 'p_lk_w', 'p_lk_e', 'p_lc_new', 'p_yjl'], b: 's2', plan: ['stn'], draw: ['yl_se'], hl: ['yl_se', 'p_lk_e', 'p_lc_new', 'p_yjl', 'jh_lc', 'jh_s'] },
   step3:    { show: [...NOPKB, ...STN, ...NEW_DET, 't_tri', 't_bz'], b: 's3', plan: ['stn'], draw: ['yl_ne', 'bz', 'nq_new_n'], hl: ['yl_ne', 'bz', 'nq_new_n', 'nq_mid', 'p_bz', 'p_yjl', 'p_pkb_s', 't_tri', 't_bz'] },

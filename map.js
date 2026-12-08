@@ -5,14 +5,15 @@ const L = window.L;
 
 export const COLORS = {
   jh: '#ef4444',     // 京沪线（老）
-  nq: '#a78bfa',     // 宁启线
+  nq: '#a78bfa',     // 宁启线（老）
+  nqn: '#f5d0fe',    // 宁启新线（浅粉紫，和老宁启区分）
   yixi: '#e7e5e4',   // 乙烯专用线（浅灰白，和林浦线、货车的橙棕色拉开）
   linpu: '#c08a5a',  // 林浦线（上、下行）
   linpu3: '#f0d08a', // 林浦三线
   lingao: '#fca5a5', // 林高联络线（原京沪上行线，用浅红，和高铁的粉色拉开）
   yl: '#facc15',     // 永林联络线（北绕）
   bz: '#a3e635',     // 毕庄联络线
-  psc: '#2dd4bf',    // 京沪新线（进北站普速场）
+  psc: '#2dd4bf',    // 京沪客线（进北站普速场）
   hsr: '#f472b6',    // 北沿江高铁
   ic: '#38bdf8',     // 宁淮城际
 };
@@ -23,7 +24,7 @@ const STYLE = {
   nq_ne: [COLORS.nq, 3.5], nq_mid: [COLORS.nq, 3.5], nq_old_s: [COLORS.nq, 3],
   yixi: [COLORS.yixi, 3], yixi_n: [COLORS.yixi, 3], linpu: [COLORS.linpu, 3], linpu3: [COLORS.linpu3, 3], lingao: [COLORS.lingao, 2.5],
   yl_w: [COLORS.yl, 4], yl_ne: [COLORS.yl, 4], yl_se: [COLORS.yl, 4], bz: [COLORS.bz, 3.5],
-  nq_new_n: [COLORS.nq, 3.5], nq_new_stn: [COLORS.nq, 3.5],
+  nq_new_n: [COLORS.nqn, 3.5], nq_new_stn: [COLORS.nqn, 3.5],
   jh_new: [COLORS.psc, 4], jh_new_w: [COLORS.psc, 4],
   hsr: [COLORS.hsr, 3.5], ic: [COLORS.ic, 3.5],
 };
@@ -32,7 +33,8 @@ const STYLE = {
 export const POINTS = {
   gaoli:   { ll: [32.1520, 118.6097], label: '高里站', kind: 'station', pos: 'bottom' },
   yongning:{ ll: [32.1405, 118.5791], label: '永宁镇站', kind: 'station', pos: 'top' },
-  lc_old:  { ll: [32.1624, 118.6752], label: '原林场站', kind: 'station', pos: 'right' },
+  lc_old:  { ll: [32.1624, 118.6752], label: '林场站', kind: 'station', pos: 'right' },
+  lc_old2: { ll: [32.1624, 118.6752], label: '原林场站', kind: 'station', pos: 'right' },
   lc_new:  { ll: [32.1490, 118.6890], label: '新林场站', kind: 'station', pos: 'right' },
   njb:     { ll: [32.1683, 118.6578], label: '南京北站', kind: 'hub', pos: 'top' },
   huaqi_st:{ ll: [32.1647, 118.6409], label: '花旗营（地名）', kind: 'place', pos: 'left' },
@@ -53,19 +55,21 @@ export const POINTS = {
 export const LABELS = {
   l_w:     { ll: [32.1350, 118.5720], text: '← 往徐州 · 北京', color: '#e2e8f0' },
   l_s:     { ll: [32.1250, 118.7230], text: '往南京站（过长江大桥）↘', color: '#e2e8f0' },
-  l_ne:    { ll: [32.2190, 118.6930], text: '往扬州 · 南通 ↗', color: '#e2e8f0' },
+  l_ne:    { ll: [32.2080, 118.7060], text: '往扬州 · 南通 ↗', color: '#e2e8f0' },
+  l_river: { ll: [32.1180, 118.7380], text: '长江', color: '#93c5fd' },
   t_jh:    { ll: [32.1455, 118.5960], text: '京沪铁路', color: COLORS.jh },
   t_nq:    { ll: [32.1990, 118.6760], text: '宁启铁路', color: COLORS.nq },
-  t_yixi:  { ll: [32.1640, 118.6915], text: '乙烯专用线', color: COLORS.yixi },
+  t_yixi:  { ll: [32.1700, 118.6900], text: '乙烯专用线', color: COLORS.yixi },
   t_yixi_n:{ ll: [32.2520, 118.7560], text: '乙烯专用线 → 大厂化工区', color: COLORS.yixi },
   t_linpu: { ll: [32.1330, 118.6800], text: '林浦线', color: COLORS.linpu },
   t_linpu3:{ ll: [32.1500, 118.6945], text: '林浦三线', color: COLORS.linpu3 },
   t_lingao:{ ll: [32.1600, 118.6290], text: '林高联络线', color: COLORS.lingao },
   t_yl:    { ll: [32.1790, 118.6330], text: '永林联络线（北绕）', color: COLORS.yl },
-  t_bend:  { ll: [32.1755, 118.6330], text: '京沪大弯道 +2.8 km', color: COLORS.yl },
+  t_bend:  { ll: [32.1755, 118.6330], text: '比老线多绕约 2.8 km', color: COLORS.yl },
   t_bz:    { ll: [32.1925, 118.6650], text: '毕庄联络线', color: COLORS.bz },
-  t_tri:   { ll: [32.1900, 118.6880], text: '新三角疏解', color: '#fde68a' },
-  t_psc:   { ll: [32.1625, 118.6110], text: '京沪客线 → 北站普速场', color: COLORS.psc },
+  t_tri:   { ll: [32.1850, 118.6800], text: '新三角', color: '#fef3c7' },
+  t_psc:   { ll: [32.1625, 118.6110], text: '京沪客线（进北站）', color: COLORS.psc },
+  t_nqn:   { ll: [32.1950, 118.6950], text: '宁启新线', color: COLORS.nqn },
   t_hsr:   { ll: [32.1718, 118.5850], text: '北沿江高铁', color: COLORS.hsr },
   t_ic:    { ll: [32.1965, 118.6150], text: '宁淮城际', color: COLORS.ic },
   t_huaqi: { ll: [32.1530, 118.6455], text: '花旗营疏解', color: '#ddd6fe' },
@@ -73,6 +77,52 @@ export const LABELS = {
   t_icy:   { ll: [32.1690, 118.6680], text: '城际场', color: COLORS.ic },
   t_pcy:   { ll: [32.1638, 118.6640], text: '普速场', color: COLORS.psc },
 };
+
+// 线名标签挂在哪条线上：标签原位置跑出画面时，沿这条线找一个画面内的位置
+const LABEL_LINE = {
+  t_jh: ['jh_w', 'jh_mid'], t_nq: ['nq_mid', 'nq_ne'], t_yixi: ['yixi'], t_yixi_n: ['yixi_n'], t_linpu: ['linpu'], t_linpu3: ['linpu3'],
+  t_lingao: ['lingao'], t_yl: ['yl_w', 'yl_ne'], t_bend: ['yl_w', 'yl_ne'], t_bz: ['bz'], t_psc: ['jh_new_w', 'jh_new'], t_nqn: ['nq_new_n'],
+  t_hsr: ['hsr'], t_ic: ['ic'],
+};
+
+// 让标签都完整地待在画面里
+export function placeLabels(map, items) {
+  const b = map.getBounds().pad(-0.12);
+  for (const [id, t] of Object.entries(LABELS)) {
+    const m = items[id];
+    const el = m.getElement();
+    if (!el || !el.classList.contains('on')) continue;
+    let ll = L.latLng(t.ll);
+    if (!b.contains(ll) && LABEL_LINE[id]) {
+      let best = null, bd = Infinity;
+      for (const g of LABEL_LINE[id]) for (const seg of RAIL.lines[g] || []) for (const p of seg) {
+        const q = L.latLng(p);
+        if (!b.contains(q)) continue;
+        const d = q.distanceTo(ll);
+        if (d < bd) { bd = d; best = q; }
+      }
+      if (best) ll = best;
+    }
+    m.setLatLng(ll);
+  }
+  // 最后一道保险：任何文字超出地图边框，就往里推
+  const box = map.getContainer().getBoundingClientRect();
+  for (const m of Object.values(items)) {
+    const el = m.getElement && m.getElement();
+    if (!el || !el.classList || !el.classList.contains('on')) continue;
+    for (const tx of el.querySelectorAll('b, span')) {
+      tx.style.translate = '';
+      const r = tx.getBoundingClientRect();
+      if (!r.width) continue;
+      let dx = 0, dy = 0;
+      if (r.left < box.left + 6) dx = box.left + 6 - r.left;
+      else if (r.right > box.right - 6) dx = box.right - 6 - r.right;
+      if (r.top < box.top + 6) dy = box.top + 6 - r.top;
+      else if (r.bottom > box.bottom - 24) dy = box.bottom - 24 - r.bottom;
+      if (dx || dy) tx.style.translate = `${dx}px ${dy}px`;
+    }
+  }
+}
 
 export const ROUTES = RAIL.routes;
 export const OSM_TIME = RAIL.osmTimestamp;
@@ -107,7 +157,7 @@ export function buildMap(container) {
 
   const items = {};
   items.huaqi = L.circle([32.1590, 118.6460], { radius: 750, pane: 'rail', className: 'huaqi-ring', interactive: false });
-  items.stn = L.rectangle([[32.1648, 118.6470], [32.1712, 118.6690]], { pane: 'rail', className: 'stn-box', interactive: false });
+  items.stn = L.rectangle([[32.1654, 118.6540], [32.1712, 118.6616]], { pane: 'rail', className: 'stn-box', interactive: false });
 
   for (const [g, segs] of Object.entries(RAIL.lines)) {
     const [color, w] = STYLE[g] || ['#94a3b8', 2];
@@ -129,9 +179,13 @@ export function buildMap(container) {
       icon: L.divIcon({ className: 'lbl', html: `<span style="color:${t.color}">${t.text}</span>`, iconSize: [0, 0] }),
     });
   }
-  const XS = { x_lc: [32.1624, 118.6752], x_hq1: [32.1590, 118.6460], x_hq2: [32.1560, 118.6560], x_jh: [32.1630, 118.6600], x_lp: [32.1530, 118.6865], x_lg: [32.1600, 118.6400], x_yixi: [32.1700, 118.6785] };
-  for (const [id, ll] of Object.entries(XS)) {
-    items[id] = L.marker(ll, { pane: 'pts', interactive: false, keyboard: false, icon: L.divIcon({ className: 'xmark', html: '<i>×</i>', iconSize: [0, 0] }) });
+  const XS = {
+    x_lc: [[32.1624, 118.6752], '拆：原林场站', 'r'], x_hq1: [[32.1560, 118.6470], '拆：花旗营疏解', 'b'],
+    x_jh: [[32.1632, 118.6640], '拆：老京沪线（这一段）', 't'], x_lp: [[32.1530, 118.6865], '拆：林浦三线', 'r'],
+    x_lg: [[32.1602, 118.6330], '拆：林高联络线', 'l'], x_yixi: [[32.1700, 118.6785], '拆：乙烯专用线（这一段）', 'r'],
+  };
+  for (const [id, [ll, t, pos]] of Object.entries(XS)) {
+    items[id] = L.marker(ll, { pane: 'pts', interactive: false, keyboard: false, icon: L.divIcon({ className: `xmark xp-${pos}`, html: `<i>×</i><b>${t}</b>`, iconSize: [0, 0] }) });
   }
 
   const trainLayer = L.layerGroup().addTo(map);
@@ -166,7 +220,7 @@ export class Trains {
       for (let i = 0; i < n; i++) {
         const m = L.marker(r.pts[0], {
           pane: 'pts', interactive: false, keyboard: false,
-          icon: L.divIcon({ className: 'train', html: `<i style="background:${s.color}"></i>${s.label && i === 0 ? `<b>${s.label}</b>` : ''}`, iconSize: [0, 0] }),
+          icon: L.divIcon({ className: 'train', html: `<i style="background:${s.color}"></i>${s.label && s.showLabel && i === 0 ? `<b>${s.label}</b>` : ''}`, iconSize: [0, 0] }),
         }).addTo(this.layer);
         // speed：动画里每秒走多少公里
         this.list.push({ m, r, speed: s.speed || 1.6, phase: i / n + (s.phase || 0) });

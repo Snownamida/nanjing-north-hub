@@ -70,12 +70,12 @@ path.nh.halo.on.dim { opacity: .05; }
 path.nh.plan { stroke-dasharray: 9 8; }
 path.nh.plan.halo, path.nh.removed.halo, path.nh.disused.halo { opacity: 0 !important; }
 path.nh.disused { stroke: #64748b; }
-path.nh.removed { stroke: #f87171; stroke-dasharray: 3 7; }
+path.nh.removed { stroke: #cbd5e1; stroke-dasharray: 2 7; }
 .nh.on.removed { opacity: .6; }
 path.nh.draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 1.6s ease-out forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 path.huaqi-ring { fill: #a78bfa; fill-opacity: .08; stroke: #c4b5fd; stroke-width: 1.5; stroke-dasharray: 5 5; }
-path.stn-box { fill: #fbbf24; fill-opacity: .14; stroke: #fbbf24; stroke-width: 2; }
+path.stn-box { fill: #f8fafc; fill-opacity: .14; stroke: #f8fafc; stroke-width: 2; }
 path.stn-box.plan { fill-opacity: .06; }
 
 .pt, .lbl, .train, .xmark { width: 0 !important; height: 0 !important; }
@@ -85,13 +85,13 @@ path.stn-box.plan { fill-opacity: .06; }
 .mk { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: block; }
 .mk.st { width: 11px; height: 11px; border-radius: 50%; background: #0b1220; border: 2.5px solid #f1f5f9; }
 .mk.place { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; }
-.mk.post { width: 10px; height: 10px; background: #0b1220; border: 2.5px solid #fbbf24; transform: translate(-50%, -50%) rotate(45deg); }
-.mk.hub { width: 18px; height: 18px; border-radius: 6px; background: #fbbf24; box-shadow: 0 0 14px #fbbf24; }
+.mk.post { width: 10px; height: 10px; background: #0b1220; border: 2.5px solid #f8fafc; transform: translate(-50%, -50%) rotate(45deg); }
+.mk.hub { width: 16px; height: 16px; border-radius: 5px; background: #f8fafc; box-shadow: 0 0 12px #f8fafc; }
 .mk.cut { width: 12px; height: 12px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 0 0 #fb7185; animation: ping 1.6s infinite; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(251, 113, 133, .8); } 100% { box-shadow: 0 0 0 16px rgba(251, 113, 133, 0); } }
-.pt-post b { color: #fde68a; }
+.pt-post b { color: #f1f5f9; }
 .pt-cut b, .pt-conflict b { color: #fda4af; font-weight: 800; }
-.pt-hub b { color: #fde68a; font-size: 16px; font-weight: 800; }
+.pt-hub b { color: #ffffff; font-size: 16px; font-weight: 800; }
 .pt-place b { color: #cbd5e1; font-weight: 500; font-size: 12px; }
 .pos-right b { left: 10px; top: 0; transform: translateY(-50%); }
 .pos-left b { right: 10px; top: 0; transform: translateY(-50%); }
@@ -99,6 +99,8 @@ path.stn-box.plan { fill-opacity: .06; }
 .pos-bottom b { left: 0; top: 10px; transform: translateX(-50%); }
 .xmark i { position: absolute; transform: translate(-50%, -50%); width: 20px; height: 20px; border-radius: 50%; background: #7f1d1d; border: 2px solid #f87171;
   color: #fecaca; font: 800 15px/16px var(--sans); text-align: center; font-style: normal; }
+.xmark b { position: absolute; left: 13px; top: 0; transform: translateY(-50%); white-space: nowrap; font: 700 12px/1.2 var(--sans); color: #fecaca;
+  text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
 .train i { position: absolute; transform: translate(-50%, -50%); width: 11px; height: 11px; border-radius: 50%; border: 2px solid #0b1220; box-shadow: 0 0 0 5px rgba(255, 255, 255, .18); }
 .train b { left: 10px; top: -18px; font-size: 12px; }
 kbd { font: 600 13px var(--sans); background: #1e293b; border: 1px solid #334155; border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; color: #e2e8f0; }
@@ -153,3 +155,13 @@ kbd { font: 600 13px var(--sans); background: #1e293b; border: 1px solid #334155
   #map .item.draw path { animation: none; stroke-dashoffset: 0; }
   .cut-pulse, .conf-pulse, .scroll-hint { animation: none !important; }
 }
+
+.terms { border-collapse: collapse; margin: 4px 0 12px; font-size: 14.5px; line-height: 1.6; }
+.terms td { padding: 4px 10px 4px 0; vertical-align: top; border-top: 1px solid var(--line); }
+.terms td:first-child { font-weight: 800; color: var(--accent); white-space: nowrap; }
+.compare { display: flex; gap: 8px; margin: 0 0 12px; }
+.compare button { font: 600 14px var(--sans); color: var(--fg); background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.compare button.on { background: #334155; border-color: #64748b; }
+.xmark.xp-l b { left: auto; right: 13px; }
+.xmark.xp-t b { left: 0; top: -12px; transform: translate(-50%, -100%); }
+.xmark.xp-b b { left: 0; top: 12px; transform: translateX(-50%); }

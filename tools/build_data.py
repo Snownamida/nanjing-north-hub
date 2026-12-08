@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'tools' / 'osm-rail.json'
 OUT = ROOT / 'data' / 'rail.js'
 BBOX = (32.08, 118.55, 32.28, 118.82)  # 下载范围 s,w,n,e
-CLIP = (32.105, 118.555, 32.235, 118.745)  # 输出范围
+CLIP = (32.092, 118.555, 32.235, 118.745)  # 输出范围
 
 QUERY = f"""[out:json][timeout:90];
 (way["railway"~"^(rail|construction|proposed|disused|abandoned|razed)$"]{BBOX};
@@ -242,6 +242,7 @@ routes = {
     'jh_final': route(['jh_w', 'jh_new_w', 'jh_new', 'jh_lc', 'jh_s'], W_END, GAOLI, NJB, LC_NEW, S_END),
     'nq_final': route(['nq_ne', 'nq_new_n', 'nq_new_stn'], NE_END, BZ, YJL, NJB),
     'hsr': route(['hsr'], (32.1697, 118.56), (32.1697, 118.6449), (32.1734, 118.6801), (32.2, 118.70)),
+    'linpu': route(['linpu', 'linpu3'], (32.1221, 118.6885), LC_OLD),
     'ic': route(['ic'], (32.17, 118.6158), (32.1685, 118.686), (32.11, 118.76)),
 }
 

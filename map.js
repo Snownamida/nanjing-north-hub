@@ -43,6 +43,8 @@ export const POINTS = {
   lk_w:    { ll: [32.1541, 118.6164], label: '西侧龙口', kind: 'cut', pos: 'bottom' },
   lk_e:    { ll: [32.1458, 118.6919], label: '东侧龙口', kind: 'cut', pos: 'right' },
   conf:    { ll: [32.1666, 118.6460], label: '平面冲突', kind: 'conflict', pos: 'top' },
+  puzhen:  { ll: [32.1187, 118.6897], label: '浦镇站（货运，中车浦镇）', kind: 'station', pos: 'right' },
+  pukou:   { ll: [32.0993, 118.7135], label: '浦口站（老“南京北站”）', kind: 'station', pos: 'right' },
 };
 
 // 文字标签（线名、方向）
@@ -53,7 +55,7 @@ export const LABELS = {
   t_jh:    { ll: [32.1455, 118.5960], text: '京沪铁路', color: COLORS.jh },
   t_nq:    { ll: [32.1990, 118.6760], text: '宁启铁路', color: COLORS.nq },
   t_yixi:  { ll: [32.1640, 118.6915], text: '乙烯专用线', color: COLORS.yixi },
-  t_linpu: { ll: [32.1300, 118.6950], text: '林浦线 → 浦口站', color: COLORS.linpu },
+  t_linpu: { ll: [32.1330, 118.6800], text: '林浦线', color: COLORS.linpu },
   t_lingao:{ ll: [32.1600, 118.6290], text: '林高联络线', color: COLORS.lingao },
   t_yl:    { ll: [32.1790, 118.6330], text: '永林联络线（北绕）', color: COLORS.yl },
   t_bend:  { ll: [32.1755, 118.6330], text: '京沪大弯道 +2.8 km', color: COLORS.yl },

@@ -1,7 +1,9 @@
 import { buildMap, Trains, OSM_TIME, placeLabels } from './map.js';
 
-const { map, items, trainLayer } = buildMap(document.getElementById('map'));
-const trains = new Trains(trainLayer);
+const mapEl = document.getElementById('map');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const { map, items, trainLayer } = buildMap(mapEl);
+const trains = new Trains(trainLayer, mapEl, reduceMotion);
 for (const it of Object.values(items)) it.addTo(map);
 
 // ---------- 视野（真实经纬度） ----------
@@ -96,12 +98,32 @@ function elsOf(layer) {
   return el ? [el] : [];
 }
 
-let current = null;
+let activeStep = null;
+let mapScene = null;
+let flying = false;
+let pendingFly = false;
+const resetBtn = document.getElementById('reset-view');
+
+function flyToScene(id, duration = 1.1) {
+  const s = STEPS[id];
+  if (!s) return;
+  if (resetBtn) resetBtn.hidden = true;
+  // 地图容器不可见（宽高为 0，比如页面在后台标签或隐藏面板里载入）时没法计算视野，等尺寸恢复后再补
+  const size = map.getSize();
+  if (!size.x || !size.y) { pendingFly = true; return; }
+  pendingFly = false;
+  flying = true;
+  // Leaflet 把 duration: 0 当作“没给”，会照常飞；要瞬间到位得用 fitBounds
+  if (reduceMotion || duration === 0) map.fitBounds(B[s.b || 'ov'], { padding: [16, 16], animate: false });
+  else map.flyToBounds(B[s.b || 'ov'], { duration, padding: [16, 16] });
+}
+
 function apply(id, preview = false) {
-  if (!preview && id === current) return;
   if (!STEPS[id]) return;
-  const prev = current ? STEPS[current] : null;
-  current = id;
+  if (!preview && id === activeStep && mapScene === id) return;
+  const prev = mapScene ? STEPS[mapScene] : null;
+  mapScene = id;
+  if (!preview) activeStep = id;
   const s = STEPS[id];
   const show = new Set(s.show || []);
   const hl = s.hl ? new Set(s.hl) : null;
@@ -110,6 +132,7 @@ function apply(id, preview = false) {
   const sets = k => new Set(s[k] || []);
   const plan = sets('plan'), removed = sets('removed'), draw = sets('draw'), disused = sets('disused');
   const prevShow = new Set(prev ? prev.show : []);
+  const prevPlan = new Set(prev ? prev.plan : []);
   for (const [k, layer] of Object.entries(items)) {
     for (const el of elsOf(layer)) {
       const c = el.classList;
@@ -120,15 +143,17 @@ function apply(id, preview = false) {
       c.toggle('removed', removed.has(k));
       c.toggle('disused', disused.has(k));
       c.remove('draw');
-      if (draw.has(k) && !prevShow.has(k) && el.getTotalLength) {
+      const shouldDraw = draw.has(k) && (!prevShow.has(k) || (prevPlan.has(k) && !plan.has(k)));
+      if (!reduceMotion && shouldDraw && el.getTotalLength) {
         el.style.setProperty('--len', Math.ceil(el.getTotalLength()));
         void el.getBoundingClientRect();
         c.add('draw');
+        el.addEventListener('animationend', () => c.remove('draw'), { once: true });
       }
     }
   }
   for (const k of (hl || show)) if (items[k] && items[k].bringToFront && /^(yl|bz|nq_new|jh_new)/.test(k)) items[k].bringToFront();
-  map.flyToBounds(B[s.b || 'ov'], { duration: 1.1, padding: [16, 16] });
+  flyToScene(id);
   placeLabels(map, items);
   trains.set(s.trains || []);
   const stage = STAGE_OF[id] || 'old';
@@ -141,29 +166,84 @@ function apply(id, preview = false) {
   document.querySelectorAll('.step').forEach(el => el.classList.toggle('active', el.dataset.step === id));
   const idx = ORDER.indexOf(id);
   document.querySelectorAll('#dots button').forEach((b, i) => b.classList.toggle('on', i === idx));
+  const prog = document.getElementById('mob-prog');
+  if (prog && idx >= 0) prog.textContent = `${idx + 1} / ${ORDER.length}`;
+  const mp = document.getElementById('mob-prev');
+  const mn = document.getElementById('mob-next');
+  if (mp) mp.disabled = idx <= 0;
+  if (mn) mn.disabled = idx >= ORDER.length - 1;
 }
-// 地图缩放后线长会变，“画线”动画结束就去掉，避免残留虚线
-map.on('moveend', () => placeLabels(map, items));
-map.on('zoomend', () => setTimeout(() => document.querySelectorAll('#map .draw').forEach(e => e.classList.remove('draw')), 1600));
+// 地图缩放后线长会变，动画进行中更新 --len；人工拖动或缩放后显示“复位视野”按钮
+map.on('moveend', () => { flying = false; placeLabels(map, items); });
+map.on('zoomend', () => {
+  document.querySelectorAll('#map .draw').forEach(el => {
+    if (el.getTotalLength) el.style.setProperty('--len', Math.ceil(el.getTotalLength()));
+  });
+});
+map.on('dragstart zoomstart', () => {
+  if (!flying && resetBtn) resetBtn.hidden = false;
+});
+if (resetBtn) resetBtn.addEventListener('click', () => flyToScene(mapScene, 0.8));
 
 // ---------- 滚动驱动 ----------
 const stepsEls = [...document.querySelectorAll('.step')];
 const ORDER = stepsEls.map(e => e.dataset.step);
 map.fitBounds(B.ov);
-const io = new IntersectionObserver(entries => {
-  for (const e of entries) if (e.isIntersecting) apply(e.target.dataset.step);
-}, { rootMargin: '-45% 0px -45% 0px' });
-stepsEls.forEach(e => io.observe(e));
+let io = null;
+function setupObserver() {
+  if (io) io.disconnect();
+  const isMob = window.innerWidth <= 860;
+  const stickyH = document.querySelector('.sticky')?.offsetHeight || 0;
+  const topPct = isMob ? Math.min(72, Math.round((stickyH + 24) / window.innerHeight * 100)) : 45;
+  const botPct = isMob ? Math.max(15, 92 - topPct) : 45;
+  io = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) apply(e.target.dataset.step);
+  }, { rootMargin: `-${topPct}% 0px -${botPct}% 0px` });
+  stepsEls.forEach(e => io.observe(e));
+}
+setupObserver();
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    setupObserver();
+    map.invalidateSize();
+    if (pendingFly && mapScene) flyToScene(mapScene, 0);
+  }, 150);
+});
 apply(ORDER[0]);
 
 const dots = document.getElementById('dots');
-const goTo = i => stepsEls[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+const goTo = i => {
+  const el = stepsEls[i];
+  if (!el) return;
+  const behavior = reduceMotion ? 'auto' : 'smooth';
+  if (window.innerWidth <= 860) {
+    const stickyH = document.querySelector('.sticky')?.offsetHeight || 0;
+    const top = el.getBoundingClientRect().top + window.scrollY - stickyH - 12;
+    window.scrollTo({ top: Math.max(0, top), behavior });
+  } else {
+    el.scrollIntoView({ behavior, block: 'center' });
+  }
+  if (ORDER[i] === activeStep) flyToScene(activeStep, 0.8);
+};
 stepsEls.forEach((e, i) => {
   const b = document.createElement('button');
   b.title = e.querySelector('h3')?.textContent || '';
   b.setAttribute('aria-label', b.title);
   b.onclick = () => goTo(i);
   dots.appendChild(b);
+});
+
+const mobPrev = document.getElementById('mob-prev');
+const mobNext = document.getElementById('mob-next');
+if (mobPrev) mobPrev.addEventListener('click', () => {
+  const idx = ORDER.indexOf(activeStep);
+  if (idx > 0) goTo(idx - 1);
+});
+if (mobNext) mobNext.addEventListener('click', () => {
+  const idx = ORDER.indexOf(activeStep);
+  if (idx < ORDER.length - 1) goTo(idx + 1);
 });
 
 // 结尾的“改造前 / 改造后”对比按钮
@@ -175,6 +255,7 @@ document.querySelectorAll('[data-compare]').forEach(b => b.addEventListener('cli
 // ---------- 键盘：↑ ↓ 翻到上一步 / 下一步 ----------
 const scrollyEl = document.querySelector('.scrolly');
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { tip.hidden = true; return; }
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   const down = e.key === 'ArrowDown' || e.key === 'PageDown';
@@ -183,19 +264,20 @@ document.addEventListener('keydown', e => {
   const r = scrollyEl.getBoundingClientRect();
   const before = r.top > innerHeight * 0.5;     // 还在开头
   const after = r.bottom < innerHeight * 0.5;   // 已到结尾的时间线、词典
-  const idx = ORDER.indexOf(current);
+  const idx = ORDER.indexOf(activeStep);
+  const behavior = reduceMotion ? 'auto' : 'smooth';
   if (down) {
     if (after) return;
     e.preventDefault();
     if (before) goTo(0);
     else if (idx < ORDER.length - 1) goTo(idx + 1);
-    else document.querySelector('.after').scrollIntoView({ behavior: 'smooth' });
+    else document.querySelector('.after').scrollIntoView({ behavior });
   } else {
     if (before) return;
     e.preventDefault();
     if (after) goTo(ORDER.length - 1);
     else if (idx > 0) goTo(idx - 1);
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
+    else window.scrollTo({ top: 0, behavior });
   }
 });
 
@@ -208,7 +290,7 @@ const GLOSS = {
   '拆老建新': '视频第三幕的标题：火车改走新线以后，拆掉空出来的老线、老站，在腾出的地上建北站的线路。',
   '拨线绕行': '视频第二幕的标题：把线路“拨”到新位置接上新线，让火车暂时绕远路走，好腾出老线施工。',
   '既有交织': '视频第一幕的标题。“既有”是铁路行话，指已经在用的线路；“交织”指几股车流在同一段线路上互相穿插、抢道。合起来就是“改造前，几条老线搅在一起”。',
-  '永宁上改线': '“上改线”是“上行线改线”的简称：京沪线往北京方向的那条轨道换了一条新路走，经过永宁镇和高里站，2007 年启用，长 12.8 公里。所以今天高里一带京沪线的两条轨道有一段是分开走的。',
+  '永宁上改线': '“上改线”是“上行线改线”的简称：京沪线往北京方向的那条轨道改走外包永宁镇和高里的新路（林场—东葛，2007 年 11 月启用，长 12.8 公里）。所以今天高里一带京沪线的两条轨道有一段是分开走的。',
   '林浦三线': '林浦线在林场这头的第三条轨道，走法和另两条略有不同，在林场南边并到一起。视频标注它要拆除。',
   '毕庄联络线': '这次修的短线：从宁启线上的毕庄所到浦口北所，接上永林联络线。大部分沿用老宁启线的位置。有了它，宁启方向来的车可以不进北站，经永林联络线往西去高里、徐州。',
   '永林联络线': '这次改造新修的绕行线（地图上的黄线，OpenStreetMap 上标作永林联络线）：西头在高里东边接京沪线，向北绕到浦口北所，再向东、向南到新林场接回京沪线。施工期间京沪的车都走它；北站建成后留给货车，设计资料里叫“京沪外绕货线”。“永”“林”应取自永宁镇和林场（推测）。',
@@ -221,10 +303,10 @@ const GLOSS = {
   '宁启': '“宁”是南京的简称，“启”是启东（江苏南通下面的一个市）。宁启铁路＝南京到启东的铁路。听视频时容易听成“零起”。',
   '京沪': '“京”是北京，“沪”是上海。京沪铁路＝北京到上海的铁路。',
   '津浦': '“津”是天津，“浦”是浦口（南京江北的一个地方）。津浦铁路＝天津到浦口，是京沪铁路北段的前身。',
-  '林浦': '“林”是林场站，“浦”是浦口站。林浦线＝林场到浦口的支线，中途经过浦镇站。现在不跑客车，只跑货车：给浦镇一带的工厂（如造列车的中车浦镇）运货、把新造的列车拉出来。',
+  '林浦': '“林”是林场站，“浦”是浦口站。林浦线＝林场到浦口的支线（原为 1968 年长江大桥通车前的津浦铁路正线），中途经过浦镇站。现在不跑客车，只跑货车：给浦镇一带的工厂（如造列车的中车浦镇）运货、把新造的列车拉出来。',
   '宁淮': '南京到淮安。',
   '北沿江': '“沿着长江北岸”。北沿江高铁是正在建的新高铁，从上海宝山出发，过长江口到崇明、启东，沿长江北岸经南通、泰州、扬州到南京北站，再往西到合肥，全长约 555 公里，时速 350 公里。它是规划中“沪渝蓉沿江高铁”（上海—武汉—重庆—成都）的最东一段。',
-  '乙烯': '一种基础化工原料。“乙烯专用线”是给化工厂运货的铁路，往东北通到六合大厂一带的化工区。',
+  '乙烯': '一种基础化工原料。“乙烯专用线”（扬子乙烯专用线）1985 年建成、原从浦镇站出岔往东北通到六合大厂/长芦化工区；因北沿江高铁与南京北站建设，已改建约 2.575 公里单线并在 2025 年 1 月改由宁启线殷庄站接轨。',
   '普速': '“普通速度”铁路，相对高铁而言。绿皮车、K/T/Z 字头客车和货车都跑在普速线上，时速一般不超过 160 公里。',
   '高铁': '高速铁路，时速 250—350 公里，只跑 G/D 字头的动车组，不跑货车。',
   '城际': '城际铁路：连接附近几座城市的快速铁路，站距比高铁短，像“跨城地铁”。',
@@ -296,9 +378,12 @@ document.querySelectorAll('dfn').forEach(d => {
   d.tabIndex = 0;
   d.addEventListener('mouseenter', () => showTip(d));
   d.addEventListener('focus', () => showTip(d));
-  d.addEventListener('click', () => showTip(d));
+  d.addEventListener('click', e => { e.stopPropagation(); showTip(d); });
   d.addEventListener('mouseleave', () => tip.hidden = true);
   d.addEventListener('blur', () => tip.hidden = true);
+});
+document.addEventListener('click', e => {
+  if (!tip.hidden && !e.target.closest('dfn, #tip')) tip.hidden = true;
 });
 window.addEventListener('scroll', () => tip.hidden = true, { passive: true });
 

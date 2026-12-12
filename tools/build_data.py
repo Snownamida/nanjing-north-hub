@@ -114,8 +114,6 @@ def classify(w):
         return 'hsr'
     if n == '宁淮城际线':
         return 'ic'
-    if n == '永全线':
-        return 'yq'
     return None
 
 
@@ -191,10 +189,6 @@ for g, ws in groups.items():
         lines[g] = out
 
 # ---------- 路线（最短路） ----------
-def dist(a, b):
-    return math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 94.3)
-
-
 def graph(allowed):
     adj = {}
     for w in ways:
@@ -270,7 +264,7 @@ routes = {
     'nq_old': route(['nq_ne', 'nq_mid', 'nq_old_s', 'jh_mid', 'jh_lc', 'jh_s'], NE_END, (32.1687, 118.6457), LC_OLD, S_END),
     'nq_old_w': route(['nq_ne', 'nq_mid', 'nq_old_s', 'jh_w', 'jh_mid'], NE_END, (32.1687, 118.6457), (32.1618, 118.6461), GAOLI, W_END),
     'detour': route(['jh_w', 'yl_w', 'yl_ne', 'yl_se', 'jh_lc', 'jh_s'], W_END, PKB, YJL, LC_NEW, S_END),
-    'nq_tmp': route(['nq_ne', 'nq_new_n', 'yl_ne', 'yl_se', 'jh_lc', 'jh_s', 'bz'], NE_END, BZ, YJL, LC_NEW, S_END),
+    'nq_tmp': route(['nq_ne', 'nq_new_n', 'yl_ne', 'yl_se', 'jh_lc', 'jh_s'], NE_END, BZ, YJL, LC_NEW, S_END),
     'jh_final': route(['jh_w', 'jh_new_w', 'jh_new', 'jh_lc', 'jh_s'], W_END, GAOLI, NJB, LC_NEW, S_END),
     'nq_final': route(['nq_ne', 'nq_new_n', 'nq_new_stn'], NE_END, BZ, YJL, NJB),
     'hsr': route(['hsr'], (32.1697, 118.56), (32.1697, 118.6449), (32.1734, 118.6801), (32.2, 118.70)),

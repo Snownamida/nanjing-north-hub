@@ -5,7 +5,7 @@
 - map.js、data/rail.js：它们是被 main.js、map.js 用 import 引入的，
   用 <script type="importmap"> 把 "./map.js" 映射到带版本号的地址
 
-用法：python3 tools/stamp.py   （.githooks/pre-commit 会在每次提交前自动运行）
+用法：python3 tools/stamp.py
 """
 import hashlib
 import json

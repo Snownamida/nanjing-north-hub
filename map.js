@@ -114,10 +114,16 @@ export function placeLabels(map, items) {
   // 任何文字超出地图边框，就往里推；再做避让：重叠时只留更重要的
   const box = map.getContainer().getBoundingClientRect();
   const taken = [...map.getContainer().querySelectorAll('.leaflet-control')].map(c => c.getBoundingClientRect());
+  const stageEl = document.getElementById('stage');
+  if (stageEl && stageEl.offsetWidth) taken.push(stageEl.getBoundingClientRect());
+  const resetEl = document.getElementById('reset-view');
+  if (resetEl && !resetEl.hidden && resetEl.offsetWidth) taken.push(resetEl.getBoundingClientRect());
   const cand = [];
   for (const [id, m] of Object.entries(items)) {
     const el = m.getElement && m.getElement();
     if (!el || !el.classList || !el.classList.contains('on')) continue;
+    const dim = el.classList.contains('dim');
+    if (dim && (el.classList.contains('lbl') || el.classList.contains('xmark'))) continue;
     for (const tx of el.querySelectorAll('b, span')) {
       tx.style.translate = '';
       tx.style.visibility = '';
@@ -129,7 +135,6 @@ export function placeLabels(map, items) {
       if (r.top < box.top + 6) dy = box.top + 6 - r.top;
       else if (r.bottom > box.bottom - 22) dy = box.bottom - 22 - r.bottom;
       if (dx || dy) tx.style.translate = `${dx}px ${dy}px`;
-      const dim = el.classList.contains('dim');
       // 优先级：亮的站/所/叉号 > 亮的线名 > 方向标签 > 暗的站名
       const kind = el.classList.contains('xmark') || el.classList.contains('pt') ? 3 : id.startsWith('l_') ? 1 : 2;
       cand.push({ tx, pri: (dim ? 0 : 10) + kind });
@@ -231,7 +236,31 @@ function at(r, d) {
 }
 
 export class Trains {
-  constructor(layer) { this.layer = layer; this.list = []; this.t0 = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop); }
+  constructor(layer, mapEl, reducedMotion = false) {
+    this.layer = layer;
+    this.list = [];
+    this.t0 = performance.now();
+    this.raf = 0;
+    this.visible = true;
+    this.reduced = reducedMotion;
+    this.loop = this.loop.bind(this);
+    document.addEventListener('visibilitychange', () => this._sync());
+    if (mapEl && 'IntersectionObserver' in window) {
+      new IntersectionObserver(es => {
+        this.visible = es[0].isIntersecting;
+        this._sync();
+      }).observe(mapEl);
+    }
+  }
+  _sync() {
+    const run = this.list.length > 0 && !this.reduced && !document.hidden && this.visible;
+    if (run && !this.raf) {
+      this.raf = requestAnimationFrame(this.loop);
+    } else if (!run && this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+  }
   set(specs) {
     this.layer.clearLayers();
     this.list = [];
@@ -239,7 +268,8 @@ export class Trains {
       const r = prep(s.route);
       const n = s.n || 1;
       for (let i = 0; i < n; i++) {
-        const m = L.marker(r.pts[0], {
+        const startD = this.reduced ? r.len * ((0.25 + i / n + (s.phase || 0)) % 1) : 0;
+        const m = L.marker(at(r, startD), {
           pane: 'pts', interactive: false, keyboard: false,
           icon: L.divIcon({ className: 'train', html: `<i style="background:${s.color}"></i>${s.label && s.showLabel && i === 0 ? `<b>${s.label}</b>` : ''}`, iconSize: [0, 0] }),
         }).addTo(this.layer);
@@ -247,8 +277,11 @@ export class Trains {
         this.list.push({ m, r, speed: s.speed || 1.6, phase: i / n + (s.phase || 0) });
       }
     }
+    this._sync();
   }
   loop(now) {
+    this.raf = 0;
+    if (!this.list.length || this.reduced || document.hidden || !this.visible) return;
     const t = (now - this.t0) / 1000;
     for (const tr of this.list) {
       const period = tr.r.len / tr.speed + 1;
@@ -258,6 +291,6 @@ export class Trains {
       const el = tr.m.getElement();
       if (el) el.style.opacity = d >= tr.r.len ? 0 : 1;
     }
-    requestAnimationFrame(this.loop);
+    this.raf = requestAnimationFrame(this.loop);
   }
 }
